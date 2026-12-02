@@ -165,6 +165,29 @@ function createDefaultSession(
     bandNotes: '',
   }));
 
+  // Preload realistic handwritten written calibration bank by default for written tasks
+  const matchedBank =
+    format === 'written'
+      ? STANDARDIZATION_SAMPLE_BANKS.find(
+          (b) => b.format === 'written' && b.schoolLevel === plan.schoolLevel
+        ) || STANDARDIZATION_SAMPLE_BANKS.find((b) => b.format === 'written')
+      : undefined;
+
+  if (matchedBank) {
+    return {
+      id: `${plan.id}__${format}`,
+      updatedAt: new Date().toISOString(),
+      planId: plan.id,
+      planTitle: plan.title,
+      taskFormat: format,
+      taskTitle: task.title,
+      teachers: [...matchedBank.teachers],
+      taskSpecificRubric,
+      samples: mapSampleBankToRubric(matchedBank, task.rubric),
+      generalAgreementNote: matchedBank.generalAgreementNote,
+    };
+  }
+
   const defaultScoresFor = (levelIdx: number) => {
     const map: Record<string, number> = {};
     for (const r of task.rubric) {
@@ -800,13 +823,23 @@ export const AdminStandardizationView: React.FC<AdminStandardizationViewProps> =
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {STANDARDIZATION_SAMPLE_BANKS.filter((b) => b.format === 'written').map((bank) => (
+              <button
+                key={bank.id}
+                type="button"
+                onClick={() => handleLoadSampleBank(bank)}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#005596] hover:bg-[#1B365D] text-white text-xs font-extrabold"
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+                {bank.schoolLevel === 'middle' ? '중학교 손글씨 (5편)' : '고등학교 손글씨 (5편)'}
+              </button>
+            ))}
             <button
               type="button"
               onClick={() => setShowSampleBankDrawer((v) => !v)}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#1B365D] hover:bg-[#005596] text-white text-xs font-extrabold"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-[#1B365D] text-xs font-extrabold"
             >
-              <BookOpen className="w-3.5 h-3.5" />
-              표본 답안 뱅크 ({STANDARDIZATION_SAMPLE_BANKS.length})
+              전체 표본 ({STANDARDIZATION_SAMPLE_BANKS.length})
               {showSampleBankDrawer ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
             </button>
             <button

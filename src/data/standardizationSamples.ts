@@ -7,6 +7,8 @@ export interface SampleAnswerItem {
   band: 'veryHigh' | 'high' | 'medium' | 'low';
   isBorderline?: boolean;
   borderlineTag?: string;
+  imagePath?: string;
+  imageFileName?: string;
   excerpt: string;
   /** Relative level index (0=veryHigh, 1=high, 2=medium, 3=low) per simulated teacher */
   teacherLevelProfiles: Record<string, number[]>;
@@ -40,8 +42,10 @@ export const STANDARDIZATION_SAMPLE_BANKS: StandardizationSampleBank[] = [
     samples: [
       {
         id: 'mw-1',
-        label: '표본 A — 매우 높음 (명확한 독자·구체적 근거)',
+        label: '표본 M-01 — 매우 높음 (명확한 독자·구체적 근거)',
         band: 'veryHigh',
+        imagePath: './samples/middle-written-1.png',
+        imageFileName: '중학교_논술형_표본_M01_손글씨.png',
         excerpt:
           '[학생 답안 발췌]\n"Welcome to Daegu! If you visit our neighborhood this weekend, I strongly recommend walking along Kim Gwangseok-gil Street. First, you can enjoy colorful murals and live acoustic music every afternoon. Second, the small local cafes offer traditional snacks at a reasonable price. For exchange students who want to feel both modern culture and warm community spirit, this street is the best place to start. Don\'t miss the sunset photo spot near the main entrance!"\n[관찰 특징] 교환학생 독자를 명확히 호명하고 2가지 구체적 이유·추천 행동을 논리적으로 제시. 어휘 선택과 연결어(First, Second)가 자연스러움.',
         teacherLevelProfiles: {
@@ -54,8 +58,10 @@ export const STANDARDIZATION_SAMPLE_BANKS: StandardizationSampleBank[] = [
       },
       {
         id: 'mw-2',
-        label: '표본 B — 높음 (핵심 내용 충족 · 일부 어법 실수)',
+        label: '표본 M-02 — 높음 (핵심 내용 충족 · 일부 어법 실수)',
         band: 'high',
+        imagePath: './samples/middle-written-2.png',
+        imageFileName: '중학교_논술형_표본_M02_손글씨.png',
         excerpt:
           '[학생 답안 발췌]\n"I want to introduce my favorite place in our town, Suseong Lake. It is very beautiful and many peoples go there at night. First, you can ride a duck boat with your friends and see the music fountain show. Also, there is many restaurants around the lake, so you can eat delicious food easily. Sometimes it is crowded, but it is still great place for visitors. I hope you visit Suseong Lake soon."\n[관찰 특징] 추천 장소와 이유 2가지가 명확하고 독자(you)를 의식함. 다만 peoples, there is many, great place 등 기초 문법 오류 3건 존재.',
         teacherLevelProfiles: {
@@ -68,10 +74,12 @@ export const STANDARDIZATION_SAMPLE_BANKS: StandardizationSampleBank[] = [
       },
       {
         id: 'mw-3',
-        label: '표본 B/C 경계 — 어법은 깔끔하나 맥락·갈래 이탈 (핵심 협의 표본)',
+        label: '표본 M-03 (B/C 경계) — 어법은 깔끔하나 맥락·갈래 이탈',
         band: 'medium',
         isBorderline: true,
         borderlineTag: 'B/C 경계 · 맥락 vs 어법',
+        imagePath: './samples/middle-written-3.png',
+        imageFileName: '중학교_논술형_표본_M03_경계사례_손글씨.png',
         excerpt:
           '[학생 답안 발췌]\n"Last Saturday, I went to a park near my house with my family. The weather was sunny and warm. My brother played soccer and I rode my bicycle for one hour. After that, we ate chicken and drank juice together. We took many pictures and came back home at 6 p.m. I was very happy because it was a fun weekend."\n[관찰 특징] 문장 문법과 철자는 거의 완벽함. 그러나 과제 목적(외국인 친구에게 지역 명소를 추천하는 안내 칼럼)을 벗어나 개인 주말 일기로 작성됨.',
         teacherLevelProfiles: {
@@ -84,8 +92,10 @@ export const STANDARDIZATION_SAMPLE_BANKS: StandardizationSampleBank[] = [
       },
       {
         id: 'mw-4',
-        label: '표본 C — 보통 (근거 부족 · 표현 단조로움)',
+        label: '표본 M-04 — 보통 (근거 부족 · 표현 단조로움)',
         band: 'medium',
+        imagePath: './samples/middle-written-4.png',
+        imageFileName: '중학교_논술형_표본_M04_손글씨.png',
         excerpt:
           '[학생 답안 발췌]\n"Our school is good. There is big playground and library. Students play soccer and read books. Lunch is delicious. Teachers are kind. Come to our school."\n[관찰 특징] 주제는 맞으나 단순 문장 나열에 그치고 구체적 이유·예시나 연결어가 부족함. 분량과 세부 정보 확장이 필요함.',
         teacherLevelProfiles: {
@@ -98,8 +108,10 @@ export const STANDARDIZATION_SAMPLE_BANKS: StandardizationSampleBank[] = [
       },
       {
         id: 'mw-5',
-        label: '표본 D — 노력 요함 (의미 전달 제한 · 미완성)',
+        label: '표본 M-05 — 노력 요함 (의미 전달 제한 · 미완성)',
         band: 'low',
+        imagePath: './samples/middle-written-5.png',
+        imageFileName: '중학교_논술형_표본_M05_손글씨.png',
         excerpt:
           '[학생 답안 발췌]\n"My town is Daegu. Good food. Very hot summer. I like cafe and friend go. Thank you."\n[관찰 특징] 문장 구조가 완성되지 않은 어구 나열 위주이며, 독자에게 무엇을 왜 추천하는지 파악하기 어려움.',
         teacherLevelProfiles: {
@@ -126,8 +138,10 @@ export const STANDARDIZATION_SAMPLE_BANKS: StandardizationSampleBank[] = [
     samples: [
       {
         id: 'hw-1',
-        label: '표본 A — 매우 높음 (비판적 논지 · 반론 고려 · 정확한 학술 어휘)',
+        label: '표본 H-01 — 매우 높음 (비판적 논지 · 반론 고려 · 학술 어휘)',
         band: 'veryHigh',
+        imagePath: './samples/high-written-1.png',
+        imageFileName: '고등학교_논술형_표본_H01_손글씨.png',
         excerpt:
           '[학생 답안 발췌]\n"While generative AI tools can accelerate information gathering, high school students should establish clear ethical boundaries when using them for learning. First, relying on AI to draft entire essays undermines critical thinking, which is essential for independent problem-solving. For instance, in our school debate club, members who summarized articles themselves responded far more effectively to counterarguments than those who copied AI summaries. Although some argue that banning AI is unrealistic, teaching students to cite AI assistance transparently and verify sources offers a balanced solution. Therefore, schools must prioritize AI literacy over unconditional restriction."\n[관찰 특징] 양보절(While/Although)로 균형 잡힌 관점 제시, 학교 동아리 실제 사례 연결, 학술 어휘(undermines, transparently, prioritize) 정확 사용.',
         teacherLevelProfiles: {
@@ -140,8 +154,10 @@ export const STANDARDIZATION_SAMPLE_BANKS: StandardizationSampleBank[] = [
       },
       {
         id: 'hw-2',
-        label: '표본 B — 높음 (논리적 전개 양호 · 근거 일반화 다소 약함)',
+        label: '표본 H-02 — 높음 (논리적 전개 양호 · 근거 다소 일반적)',
         band: 'high',
+        imagePath: './samples/high-written-2.png',
+        imageFileName: '고등학교_논술형_표본_H02_손글씨.png',
         excerpt:
           '[학생 답안 발췌]\n"I believe students should use AI carefully in school assignments. Firstly, AI is helpful because it can check grammar mistakes and explain difficult English words quickly. For example, when I study reading passages alone, AI helps me understand complex sentences. However, if students copy everything from AI, they cannot improve their real writing skills. In conclusion, we need to use AI as a helper, not as a replacement for our own thinking."\n[관찰 특징] 명확한 입장 및 OREO 구조 충족. 다만 근거가 다소 일반적이고 구문 다양성이 A수준 대비 평이함.',
         teacherLevelProfiles: {
@@ -154,10 +170,12 @@ export const STANDARDIZATION_SAMPLE_BANKS: StandardizationSampleBank[] = [
       },
       {
         id: 'hw-3',
-        label: '표본 B/C 경계 — 논지·사례는 탁월하나 어법·문장 연결 오류 다수 (핵심 협의 표본)',
+        label: '표본 H-03 (B/C 경계) — 논지·사례는 탁월하나 어법 오류 다수',
         band: 'high',
         isBorderline: true,
         borderlineTag: 'B/C 경계 · 논지 vs 어법',
+        imagePath: './samples/high-written-3.png',
+        imageFileName: '고등학교_논술형_표본_H03_경계사례_손글씨.png',
         excerpt:
           '[학생 답안 발췌]\n"In my opinion, AI use in class should allow with clear rule, not total ban. Because AI already part of our future job, students need learn how to ask good question and check fake information. For example, last month my team used AI for find environment data, and we found two wrong statistic so we fix it by reading government report. Even though many teacher worry about cheating, teach how to verify is more important than block website. So school should make guideline together with student."\n[관찰 특징] 실제 경험 기반의 매우 설득력 있는 논지와 반론 고려가 돋보임. 그러나 수동태(should allow), 관사·복수형, 동명사(teach/block) 등 어법 오류가 문장마다 반복됨.',
         teacherLevelProfiles: {
@@ -170,8 +188,10 @@ export const STANDARDIZATION_SAMPLE_BANKS: StandardizationSampleBank[] = [
       },
       {
         id: 'hw-4',
-        label: '표본 C — 보통 (주장·근거 연결 미흡 · 반복 표현)',
+        label: '표본 H-04 — 보통 (주장·근거 연결 미흡 · 반복 표현)',
         band: 'medium',
+        imagePath: './samples/high-written-4.png',
+        imageFileName: '고등학교_논술형_표본_H04_손글씨.png',
         excerpt:
           '[학생 답안 발췌]\n"AI is very famous these days. Many people use AI every day. AI is good because it is fast and convenient. But AI is also bad because people become lazy. So we should be careful about AI. Thank you for reading my essay."\n[관찰 특징] 찬반을 단순 병렬 나열하여 필자의 명확한 입장과 구체적 근거·사례가 부족함.',
         teacherLevelProfiles: {
@@ -184,8 +204,10 @@ export const STANDARDIZATION_SAMPLE_BANKS: StandardizationSampleBank[] = [
       },
       {
         id: 'hw-5',
-        label: '표본 D — 노력 요함 (근거 누락 · 단편적 진술)',
+        label: '표본 H-05 — 노력 요함 (근거 누락 · 단편적 진술)',
         band: 'low',
+        imagePath: './samples/high-written-5.png',
+        imageFileName: '고등학교_논술형_표본_H05_손글씨.png',
         excerpt:
           '[학생 답안 발췌]\n"I think AI is good. It help homework fast. Sometimes wrong. I like AI very much."\n[관찰 특징] 논설문으로서 최소 구조(근거·사례·결론)가 결여되고 단문 나열에 머무름.',
         teacherLevelProfiles: {
@@ -302,6 +324,18 @@ export function mapSampleBankToRubric(
       assignedBand: s.band,
       scoresByTeacher,
       consensusNote: s.consensusNote,
+      ...(s.imagePath
+        ? {
+            attachment: {
+              kind: 'image' as const,
+              fileName: s.imageFileName || `${s.id}.png`,
+              mimeType: 'image/png',
+              localDataUrl: s.imagePath,
+              anonymized: true,
+              uploadedAt: new Date().toISOString(),
+            },
+          }
+        : {}),
     };
   });
 }
