@@ -67,7 +67,7 @@ import {
 import { ACTIVE_ASSESSMENT_STORAGE, SAVED_PLANS_STORAGE } from './AdminAssessmentView';
 import { SampleAttachmentPane } from './SampleAttachmentPane';
 
-const STANDARDIZATION_STORAGE = 'vocabmaster_standardization_sessions_v1';
+const STANDARDIZATION_STORAGE = 'english_studio_standardization_sessions_v1';
 
 interface AdminStandardizationViewProps {
   settings: AppSettings;
@@ -371,7 +371,7 @@ export const AdminStandardizationView: React.FC<AdminStandardizationViewProps> =
       if (res.ok && res.spreadsheetName) {
         setConnectedInfo({
           spreadsheetName: res.spreadsheetName,
-          folderName: res.folderName || 'VocabMaster_내부표준화_표본',
+          folderName: res.folderName || 'EnglishStudio_내부표준화_표본',
           folderUrl: res.folderUrl,
         });
         showToast(

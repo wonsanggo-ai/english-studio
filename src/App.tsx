@@ -76,8 +76,18 @@ import {
   parseWordRowsFromText,
 } from './utils/helpers';
 
-const STORAGE_KEY = 'vocabmaster_app_state_v2';
-const SESSION_KEY = 'vocabmaster_session_v1';
+const STORAGE_KEY = 'english_studio_app_state_v1';
+const SESSION_KEY = 'english_studio_session_v1';
+const LOCAL_WORD_EDITS_KEY = 'english_studio_local_word_edits_v1';
+const LEGACY_VOCABMASTER_SHEET_IDS = [
+  '1r05-84xvhgkMnGnosDtUM_h8zrEX51fosuQjhbRKxIQ',
+  '1Vj7WtI3h9XxdctmTrxjjRAAY6OQpcO1WbpmGkPxrjIc',
+];
+
+function stripLegacySheetUrl(url: string | undefined): string {
+  if (!url) return '';
+  return LEGACY_VOCABMASTER_SHEET_IDS.some((id) => url.includes(id)) ? '' : url;
+}
 
 type NavHistoryEntry =
   | { role: 'student'; tab: StudentTab; deckId: string; wrongReviewIds: string[] }
@@ -140,15 +150,9 @@ function loadPersistedData(): {
                 !parsed.settings.orgName || /vocabmaster/i.test(String(parsed.settings.orgName))
                   ? DEFAULT_SETTINGS.orgName
                   : parsed.settings.orgName,
-              liveWordsSheetUrl:
-                parsed.settings.liveWordsSheetUrl || DEFAULT_SETTINGS.liveWordsSheetUrl,
-              liveStudentsSheetUrl:
-                !parsed.settings.liveStudentsSheetUrl ||
-                parsed.settings.liveStudentsSheetUrl.includes('1Vj7WtI3h9XxdctmTrxjjRAAY6OQpcO1WbpmGkPxrjIc')
-                  ? DEFAULT_SETTINGS.liveStudentsSheetUrl
-                  : parsed.settings.liveStudentsSheetUrl,
-              liveTeachersSheetUrl:
-                parsed.settings.liveTeachersSheetUrl || DEFAULT_SETTINGS.liveTeachersSheetUrl,
+              liveWordsSheetUrl: stripLegacySheetUrl(parsed.settings.liveWordsSheetUrl),
+              liveStudentsSheetUrl: stripLegacySheetUrl(parsed.settings.liveStudentsSheetUrl),
+              liveTeachersSheetUrl: stripLegacySheetUrl(parsed.settings.liveTeachersSheetUrl),
             }
           : DEFAULT_SETTINGS,
       };
@@ -191,7 +195,7 @@ export default function App() {
   const [isSyncingSheet, setIsSyncingSheet] = useState(false);
   const [hasLocalWordEdits, setHasLocalWordEdits] = useState<boolean>(() => {
     try {
-      return localStorage.getItem('vocabmaster_local_word_edits_v1') === 'true';
+      return localStorage.getItem(LOCAL_WORD_EDITS_KEY) === 'true';
     } catch {
       return false;
     }
@@ -533,7 +537,7 @@ export default function App() {
           setDecks(builtDecks);
           setHasLocalWordEdits(false);
           try {
-            localStorage.removeItem('vocabmaster_local_word_edits_v1');
+            localStorage.removeItem(LOCAL_WORD_EDITS_KEY);
           } catch {
             // ignore
           }
@@ -854,7 +858,7 @@ export default function App() {
     setDecks((prev) => prev.filter((d) => d.id !== deckId));
     setHasLocalWordEdits(true);
     try {
-      localStorage.setItem('vocabmaster_local_word_edits_v1', 'true');
+      localStorage.setItem(LOCAL_WORD_EDITS_KEY, 'true');
     } catch {
       // ignore
     }
@@ -897,7 +901,7 @@ export default function App() {
     );
     setHasLocalWordEdits(true);
     try {
-      localStorage.setItem('vocabmaster_local_word_edits_v1', 'true');
+      localStorage.setItem(LOCAL_WORD_EDITS_KEY, 'true');
     } catch {
       // ignore
     }
@@ -942,7 +946,7 @@ export default function App() {
     );
     setHasLocalWordEdits(true);
     try {
-      localStorage.setItem('vocabmaster_local_word_edits_v1', 'true');
+      localStorage.setItem(LOCAL_WORD_EDITS_KEY, 'true');
     } catch {
       // ignore
     }
@@ -957,7 +961,7 @@ export default function App() {
     );
     setHasLocalWordEdits(true);
     try {
-      localStorage.setItem('vocabmaster_local_word_edits_v1', 'true');
+      localStorage.setItem(LOCAL_WORD_EDITS_KEY, 'true');
     } catch {
       // ignore
     }

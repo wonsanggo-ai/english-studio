@@ -96,9 +96,9 @@ import {
 } from '../utils/geminiApi';
 import { buildOfficialEvalPlanHwpxBlob } from '../utils/hwpxExporter';
 
-export const SAVED_PLANS_STORAGE = 'vocabmaster_assessment_plans_v1';
-export const PUBLISHED_ASSESSMENT_STORAGE = 'vocabmaster_published_assessment_v1';
-export const ACTIVE_ASSESSMENT_STORAGE = 'vocabmaster_active_assessment_v1';
+export const SAVED_PLANS_STORAGE = 'english_studio_assessment_plans_v1';
+export const PUBLISHED_ASSESSMENT_STORAGE = 'english_studio_published_assessment_v1';
+export const ACTIVE_ASSESSMENT_STORAGE = 'english_studio_active_assessment_v1';
 
 const WHERETO_ITEMS: { code: string; title: string }[] = [
   { code: 'W', title: 'W · 학습 목표와 평가 기준 안내 (Where & What)' },

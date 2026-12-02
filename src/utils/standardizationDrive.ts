@@ -14,11 +14,11 @@ export const STANDARDIZATION_APPS_SCRIPT_CODE = `/**
  *
  * [보안 안내]
  * - 스캔된 학생 답안(이미지/PDF)은 이 시트를 복사한 선생님 본인의 구글 드라이브
- *   "VocabMaster_내부표준화_표본" 폴더에 비공개로 저장되며, 원작자 드라이브에는 저장되지 않습니다.
+ *   "EnglishStudio_내부표준화_표본" 폴더에 비공개로 저장되며, 원작자 드라이브에는 저장되지 않습니다.
  */
 
 const SHEET_TAB_NAME = '내부표준화';
-const DRIVE_FOLDER_NAME = 'VocabMaster_내부표준화_표본';
+const DRIVE_FOLDER_NAME = 'EnglishStudio_내부표준화_표본';
 
 function getOrCreateFolder_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();

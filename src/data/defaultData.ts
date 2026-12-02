@@ -19,12 +19,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
   superAdminPw: 'admin1234',
   ttsAccent: 'en-US',
   ttsRate: 0.95,
-  liveWordsSheetUrl:
-    'https://docs.google.com/spreadsheets/d/1r05-84xvhgkMnGnosDtUM_h8zrEX51fosuQjhbRKxIQ/gviz/tq?tqx=out:csv&sheet=%EB%8B%A8%EC%96%B4%EC%9E%A5',
-  liveStudentsSheetUrl:
-    'https://docs.google.com/spreadsheets/d/1r05-84xvhgkMnGnosDtUM_h8zrEX51fosuQjhbRKxIQ/gviz/tq?tqx=out:csv&sheet=%ED%95%99%EC%83%9D%EB%AA%85%EB%A0%AC',
-  liveTeachersSheetUrl:
-    'https://docs.google.com/spreadsheets/d/1r05-84xvhgkMnGnosDtUM_h8zrEX51fosuQjhbRKxIQ/gviz/tq?tqx=out:csv&sheet=%EA%B5%90%EC%82%AC%EB%AA%85%EB%A0%AC',
+  liveWordsSheetUrl: '',
+  liveStudentsSheetUrl: '',
+  liveTeachersSheetUrl: '',
 };
 
 export const DEFAULT_TEACHERS: TeacherAccount[] = Array.from({ length: 20 }, (_, i) => {
