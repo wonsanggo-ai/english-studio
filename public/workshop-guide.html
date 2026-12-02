@@ -1,0 +1,1233 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>영어과 수업-평가 설계 연수안 · English Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --blue: #0b5394;
+      --blue-mid: #1d63a8;
+      --blue-soft: #f3f6fa;
+      --gold: #e0902d;
+      --yellow-bg: #fceec2;
+      --text: #222933;
+      --muted: #5b6676;
+      --border: #dce2ea;
+      --table-head: #eceef2;
+    }
+
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Noto Sans KR', 'Pretendard', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+      color: var(--text);
+      background: #e9edf2;
+      font-size: 10pt;
+      line-height: 1.72;
+    }
+
+    /* Screen-only floating toolbar */
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: #0b5394;
+      color: #ffffff;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 2px 10px rgba(11, 83, 148, 0.22);
+    }
+
+    .toolbar-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .toolbar-sub {
+      font-size: 11px;
+      opacity: 0.85;
+      margin-top: 2px;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn-print {
+      background: #ffffff;
+      color: #0b5394;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .btn-print:hover {
+      background: #f3f6fa;
+    }
+
+    .btn-link {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    /* A4 Page container */
+    .pages {
+      padding: 24px 0 48px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .page {
+      width: 210mm;
+      min-height: 297mm;
+      height: 297mm;
+      background: #ffffff;
+      padding: 22mm 22mm 18mm 22mm;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 6px 24px rgba(15, 23, 42, 0.12);
+      overflow: hidden;
+      page-break-after: always;
+      break-after: page;
+    }
+
+    .page:last-child {
+      page-break-after: auto;
+      break-after: auto;
+    }
+
+    /* Cover Page (Page 1) */
+    .cover-page {
+      justify-content: space-between;
+      align-items: center;
+      text-align: center;
+    }
+
+    .cover-spacer {
+      height: 52mm;
+    }
+
+    .cover-center {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .cover-kicker {
+      font-size: 9.5pt;
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      color: var(--blue-mid);
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+
+    .cover-title {
+      font-size: 27pt;
+      font-weight: 800;
+      color: var(--blue);
+      letter-spacing: -0.02em;
+      margin: 0;
+      line-height: 1.25;
+    }
+
+    .cover-gold-bar {
+      width: 48px;
+      height: 3px;
+      background: var(--gold);
+      margin: 22px auto 24px;
+    }
+
+    .cover-subtitle {
+      font-size: 12pt;
+      font-weight: 600;
+      color: var(--text);
+      margin: 0 0 8px;
+    }
+
+    .cover-keywords {
+      font-size: 10pt;
+      color: var(--muted);
+      margin: 0 0 28px;
+    }
+
+    .cover-date {
+      font-size: 9.5pt;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .cover-footer {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 8.5pt;
+      color: var(--muted);
+      padding-top: 10px;
+    }
+
+    /* Standard Page Header */
+    .kicker {
+      font-size: 8.5pt;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      color: var(--blue-mid);
+      text-transform: uppercase;
+      margin-bottom: 5px;
+    }
+
+    .page-title {
+      font-size: 20pt;
+      font-weight: 800;
+      color: var(--blue);
+      margin: 0 0 12px;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+    }
+
+    .gold-rule {
+      width: 100%;
+      height: 2px;
+      background: var(--gold);
+      margin-bottom: 18px;
+    }
+
+    .lead {
+      font-size: 9.8pt;
+      color: var(--text);
+      margin: 0 0 16px;
+      line-height: 1.75;
+    }
+
+    .section-heading {
+      font-size: 12pt;
+      font-weight: 800;
+      color: var(--text);
+      margin: 18px 0 8px;
+      letter-spacing: -0.01em;
+    }
+
+    /* Left-accent callout box */
+    .callout {
+      background: var(--blue-soft);
+      border-left: 3.5px solid var(--blue);
+      padding: 13px 16px;
+      margin: 14px 0;
+      font-size: 9.5pt;
+      line-height: 1.7;
+      color: var(--text);
+    }
+
+    /* Warm yellow highlight box */
+    .highlight-box {
+      background: var(--yellow-bg);
+      padding: 13px 16px;
+      margin: 14px 0;
+      font-size: 9.3pt;
+      line-height: 1.68;
+      color: #2b2416;
+    }
+
+    /* Top-accented cards (like pages 3, 7, 9, 11) */
+    .card-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin: 12px 0;
+    }
+
+    .top-card {
+      background: var(--blue-soft);
+      border-top: 2.5px solid var(--blue);
+      padding: 13px 16px;
+    }
+
+    .top-card.gold {
+      border-top-color: var(--gold);
+    }
+
+    .top-card-title {
+      font-size: 10.5pt;
+      font-weight: 800;
+      color: var(--text);
+      margin: 0 0 5px;
+    }
+
+    .top-card p {
+      margin: 0;
+      font-size: 9.3pt;
+      color: #334155;
+      line-height: 1.65;
+    }
+
+    /* 2-Column split cards (like page 5) */
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin: 12px 0;
+    }
+
+    .two-col-big {
+      font-size: 15pt;
+      font-weight: 800;
+      color: var(--blue);
+      margin: 4px 0 6px;
+    }
+
+    /* 3-Column framed boxes (like page 6) */
+    .three-col {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 12px 0;
+    }
+
+    .frame-box {
+      border: 1px solid var(--border);
+      padding: 13px 12px;
+      text-align: center;
+      background: #ffffff;
+    }
+
+    .frame-box-title {
+      font-size: 10pt;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 5px;
+    }
+
+    .frame-box p {
+      margin: 0;
+      font-size: 8.8pt;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .frame-box.left-align {
+      text-align: left;
+      padding: 14px 16px;
+    }
+
+    /* Editorial Table (horizontal lines only, light gray header) */
+    table.editorial {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0 14px;
+      font-size: 9.1pt;
+    }
+
+    table.editorial th {
+      background: var(--table-head);
+      color: var(--text);
+      font-weight: 700;
+      text-align: left;
+      padding: 9px 11px;
+      border-top: 1px solid #cfd6df;
+      border-bottom: 1px solid #cfd6df;
+    }
+
+    table.editorial td {
+      padding: 9px 11px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      line-height: 1.6;
+    }
+
+    table.editorial td.label-col {
+      font-weight: 700;
+      color: var(--blue);
+      white-space: nowrap;
+    }
+
+    /* Left-accent stacked list (like page 4) */
+    .bar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 10px 0 14px;
+    }
+
+    .bar-item {
+      border-left: 3.5px solid var(--blue);
+      padding: 2px 0 2px 13px;
+    }
+
+    .bar-item-title {
+      font-size: 9.8pt;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 2px;
+    }
+
+    .bar-item p {
+      margin: 0;
+      font-size: 9.1pt;
+      color: #334155;
+      line-height: 1.6;
+    }
+
+    /* Numbered step circles (like page 8) */
+    .step-list {
+      display: flex;
+      flex-direction: column;
+      margin: 10px 0 14px;
+    }
+
+    .step-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .step-row:last-child {
+      border-bottom: none;
+    }
+
+    .step-circle {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--blue-mid);
+      color: #ffffff;
+      font-size: 10pt;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .step-content-title {
+      font-size: 10.2pt;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 3px;
+    }
+
+    .step-content p {
+      margin: 0;
+      font-size: 9.2pt;
+      color: #334155;
+      line-height: 1.62;
+    }
+
+    /* TOC list (Page 2) */
+    .toc-list {
+      margin: 16px 0 20px;
+    }
+
+    .toc-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding: 10px 2px;
+      border-bottom: 1px solid var(--border);
+      font-size: 10pt;
+    }
+
+    .toc-left {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+    }
+
+    .toc-num {
+      font-weight: 800;
+      color: var(--blue);
+      min-width: 22px;
+    }
+
+    .toc-kr {
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .toc-en {
+      color: var(--muted);
+      font-size: 9.2pt;
+      margin-left: 4px;
+    }
+
+    .toc-page {
+      color: var(--muted);
+      font-size: 9.5pt;
+      font-weight: 600;
+    }
+
+    /* Bullet list */
+    ul.clean-list {
+      margin: 8px 0 14px;
+      padding-left: 18px;
+    }
+
+    ul.clean-list li {
+      margin-bottom: 6px;
+      font-size: 9.3pt;
+      line-height: 1.65;
+      color: #334155;
+    }
+
+    /* Page Footer */
+    .page-footer {
+      margin-top: auto;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 8.2pt;
+      color: var(--muted);
+    }
+
+    .ref-note {
+      font-size: 8.8pt;
+      color: var(--muted);
+      margin-top: 14px;
+    }
+
+    .closing-block {
+      margin-top: auto;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+
+    .closing-title {
+      font-size: 11pt;
+      font-weight: 800;
+      color: var(--blue);
+      margin-bottom: 3px;
+    }
+
+    .closing-sub {
+      font-size: 8.5pt;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    code.inline-url {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 8.6pt;
+      background: #e8eff8;
+      color: var(--blue);
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+      }
+      .toolbar {
+        display: none !important;
+      }
+      .pages {
+        padding: 0;
+        gap: 0;
+      }
+      .page {
+        box-shadow: none;
+        margin: 0;
+        width: 210mm;
+        height: 297mm;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div>
+      <div class="toolbar-title">영어과 수업-평가 설계 연수안 (A4 인쇄 · PDF 배포용)</div>
+      <div class="toolbar-sub">English Studio · 대구미래역량교육과정 기반 교사 주도 평가 설계 &amp; 내부 표준화 워크숍</div>
+    </div>
+    <div class="toolbar-actions">
+      <a class="btn-link" href="./index.html">English Studio 열기</a>
+      <button type="button" class="btn-print" onclick="window.print()">인쇄 / PDF 저장</button>
+    </div>
+  </div>
+
+  <main class="pages">
+    <!-- ==================== PAGE 1: COVER ==================== -->
+    <section class="page cover-page">
+      <div class="cover-spacer"></div>
+      <div class="cover-center">
+        <div class="cover-kicker">ENGLISH STUDIO WORKSHOP GUIDE</div>
+        <h1 class="cover-title">영어과 수업-평가 설계 연수안</h1>
+        <div class="cover-gold-bar"></div>
+        <p class="cover-subtitle">대구미래역량교육과정 기반 교사 주도 평가 설계 · 내부 표준화 실습 워크숍</p>
+        <p class="cover-keywords">개념기반 탐구 · Step-by-Step 설계 · 실시간 정합성 피드백 · 동학년 내부 표준화</p>
+        <p class="cover-date">2026. 12. 기준 · English Studio</p>
+      </div>
+      <div class="cover-footer">
+        <span>미래를 배운다 함께 성장한다 · 대구미래역량교육과정 영어과</span>
+        <span>English Studio</span>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 2: CONTENTS ==================== -->
+    <section class="page">
+      <div class="kicker">CONTENTS</div>
+      <h2 class="page-title">목차</h2>
+      <div class="gold-rule"></div>
+
+      <div class="callout">
+        교사는 생성형 AI가 만든 평가 계획을 수동적으로 소비하는 사용자가 아니라, 교육과정을 재구성하고
+        성취기준·수업·평가·기록을 일관되게 정렬하는 전문 설계자입니다. 본 연수는 <strong>English Studio</strong>를
+        활용해 교사가 직접 단계별로 평가를 설계하고 동학년과 채점 기준을 표준화하는 실습 중심 워크숍입니다.
+      </div>
+
+      <div class="toc-list">
+        <div class="toc-row">
+          <div class="toc-left">
+            <span class="toc-num">01</span>
+            <span><span class="toc-kr">연수 철학 및 개요</span> <span class="toc-en">· Philosophy &amp; Overview</span></span>
+          </div>
+          <span class="toc-page">3</span>
+        </div>
+        <div class="toc-row">
+          <div class="toc-left">
+            <span class="toc-num">02</span>
+            <span><span class="toc-kr">대구미래역량교육과정 영어과 핵심 구조</span> <span class="toc-en">· Curriculum Framework</span></span>
+          </div>
+          <span class="toc-page">4</span>
+        </div>
+        <div class="toc-row">
+          <div class="toc-left">
+            <span class="toc-num">03</span>
+            <span><span class="toc-kr">연수 프로그램 및 시간표</span> <span class="toc-en">· Workshop Schedule</span></span>
+          </div>
+          <span class="toc-page">5</span>
+        </div>
+        <div class="toc-row">
+          <div class="toc-left">
+            <span class="toc-num">04</span>
+            <span><span class="toc-kr">[실습 1] 정합성 진단 체험 (Before → After)</span> <span class="toc-en">· Diagnostic Practice</span></span>
+          </div>
+          <span class="toc-page">6</span>
+        </div>
+        <div class="toc-row">
+          <div class="toc-left">
+            <span class="toc-num">05</span>
+            <span><span class="toc-kr">[실습 2] Step-by-Step 평가 설계 (Step 1~3)</span> <span class="toc-en">· Task &amp; Rubric Design</span></span>
+          </div>
+          <span class="toc-page">7</span>
+        </div>
+        <div class="toc-row">
+          <div class="toc-left">
+            <span class="toc-num">06</span>
+            <span><span class="toc-kr">[실습 3] 수업-평가 정렬 및 피드백·문서화 (Step 4~5)</span> <span class="toc-en">· Alignment &amp; Export</span></span>
+          </div>
+          <span class="toc-page">8</span>
+        </div>
+        <div class="toc-row">
+          <div class="toc-left">
+            <span class="toc-num">07</span>
+            <span><span class="toc-kr">[실습 4] 동학년 내부 표준화 및 모의 채점</span> <span class="toc-en">· Internal Standardization</span></span>
+          </div>
+          <span class="toc-page">9</span>
+        </div>
+        <div class="toc-row">
+          <div class="toc-left">
+            <span class="toc-num">08</span>
+            <span><span class="toc-kr">학교 현장 적용 및 학생 학습 연계</span> <span class="toc-en">· Classroom Transfer</span></span>
+          </div>
+          <span class="toc-page">10</span>
+        </div>
+        <div class="toc-row">
+          <div class="toc-left">
+            <span class="toc-num">09</span>
+            <span><span class="toc-kr">연수 운영 점검표 및 부록</span> <span class="toc-en">· Operations &amp; Appendix</span></span>
+          </div>
+          <span class="toc-page">11</span>
+        </div>
+      </div>
+
+      <p class="ref-note">
+        참고 문헌 — 대구미래역량교육과정 중학교 영어과(대구광역시교육청 고시 제2026-3호 【별책 8】),
+        고등학교 공통영어1·2(고시 제2026-4호 【별책 7】)
+      </p>
+
+      <div class="page-footer">
+        <span>영어과 수업-평가 설계 연수안 · English Studio</span>
+        <span>2</span>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 3: 01 OVERVIEW ==================== -->
+    <section class="page">
+      <div class="kicker">01 · PHILOSOPHY &amp; OVERVIEW</div>
+      <h2 class="page-title">연수 철학 및 개요</h2>
+      <div class="gold-rule"></div>
+
+      <p class="lead">
+        본 연수는 중·고등학교 영어과 교사들이 대구미래역량교육과정의 개념기반 탐구 원리를 실제 수행평가
+        설계와 동학년 채점 표준화에 바로 적용할 수 있도록 기획되었습니다. 자동 생성 도구가 평가 계획을 대신
+        작성해 주는 방식에서 벗어나, <strong>교사가 직접 설계하고 즉각적인 정합성 피드백으로 정교화하는 전문성</strong>을 기르는 데 목적을 둡니다.
+      </p>
+
+      <div class="card-stack">
+        <div class="top-card">
+          <div class="top-card-title">교사가 직접 설계하고, 플랫폼은 정합성 피드백을 제공합니다</div>
+          <p>
+            English Studio는 AI 평가 계획 자동 생성 기능을 배제하고, 교사가 5단계(Step 1~5)에 따라 성취기준,
+            핵심 개념, 탐구질문, 수행과제, 4단계 루브릭을 직접 설계하도록 안내합니다. 실시간 진단 엔진과
+            선택형 AI 수석교사 코칭은 오직 교사의 설계를 점검하고 성찰을 돕는 피드백 역할만 수행합니다.
+          </p>
+        </div>
+
+        <div class="top-card">
+          <div class="top-card-title">교육과정–수업–평가–기록의 일관된 정렬을 구현합니다</div>
+          <p>
+            단편적인 암기 발표나 추상적인 채점 기준에서 벗어나, [별표 1·2·4] 소재·의사소통 기능·권장 언어형식과
+            WHERETO 수업 흐름을 루브릭에 촘촘히 정렬합니다. 설계 결과물은 HWPX 공문서, 학생 자기·동료 체크리스트,
+            NEIS 세특 관찰 기록 가이드로 자연스럽게 이어집니다.
+          </p>
+        </div>
+
+        <div class="top-card">
+          <div class="top-card-title">동학년 내부 표준화로 채점 공정성과 신뢰도를 확보합니다</div>
+          <p>
+            일반적 채점 기준표를 과제특수 채점 기준표로 명문화하고, 4수준(A~D) 및 경계선 학생 답안을
+            동학년 교사들이 공동 가채점함으로써 교사 간 편차를 줄이고 일관된 평가 준거를 합의합니다.
+          </p>
+        </div>
+      </div>
+
+      <div class="callout">
+        <strong>연수 기본 정보</strong><br />
+        · 대상: 중학교 영어과 · 고등학교 공통영어1·2 담당 교사 및 교과협의회<br />
+        · 권장 시간: 3차시(180분) 집중 워크숍 (학교 여건에 따라 2차시 축약 운영 가능)<br />
+        · 실습 플랫폼: <code class="inline-url">https://wonsanggo-ai.github.io/english-studio/</code> (별도 설치 불필요 · 웹 브라우저 실행)
+      </div>
+
+      <div class="page-footer">
+        <span>영어과 수업-평가 설계 연수안 · English Studio</span>
+        <span>3</span>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 4: 02 CURRICULUM ==================== -->
+    <section class="page">
+      <div class="kicker">02 · CURRICULUM FRAMEWORK</div>
+      <h2 class="page-title">대구미래역량교육과정 영어과 핵심 구조</h2>
+      <div class="gold-rule"></div>
+
+      <p class="lead">
+        English Studio의 모든 설계 툴킷과 실시간 정합성 진단 기준은 대구광역시교육청이 고시한
+        중학교 영어과 및 고등학교 공통영어1·2 교육과정 원문에 기반하여 구조화되어 있습니다.
+      </p>
+
+      <table class="editorial">
+        <thead>
+          <tr>
+            <th style="width: 24%;">구분</th>
+            <th style="width: 38%;">중학교 영어과 (고시 제2026-3호)</th>
+            <th style="width: 38%;">고등학교 공통영어1·2 (고시 제2026-4호)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="label-col">핵심 개념</td>
+            <td>7개 핵심 개념 (의사소통, 맥락, 구조, 의미, 관점, 전략, 문화 등 공식 정의 탑재)</td>
+            <td>10개 핵심 개념 (의사소통, 맥락, 구조, 관점, 목적, 청중, 갈래, 전략, 정체성, 다양성 등)</td>
+          </tr>
+          <tr>
+            <td class="label-col">부록 스캐폴드</td>
+            <td>부록 1 개념·탐구 설계 예시 6종 및 일반적 채점 기준표(부록 2)</td>
+            <td>부록 1 개념·탐구 설계 예시 4종 및 논술·구술 일반적 채점 기준표(부록 5)</td>
+          </tr>
+          <tr>
+            <td class="label-col">언어·맥락 툴킷</td>
+            <td colspan="2">[별표 1] 소재 · [별표 2] 의사소통 기능과 예시문 · [별표 4] 권장 언어형식 · 전·중·후 언어 전략 및 5대 학습기능</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="section-heading">영어과 4대 평가 원리 (실시간 정합성 진단 핵심 기준)</div>
+      <div class="bar-list">
+        <div class="bar-item">
+          <div class="bar-item-title">개념·성취기준 연계 및 태도 영역 단독 평가 지양</div>
+          <p>지식·이해와 과정·기능 성취기준을 중심으로 과제를 구성하며, 태도 영역 성취기준만으로 독립된 평가를 설계하지 않습니다.</p>
+        </div>
+        <div class="bar-item">
+          <div class="bar-item-title">실제적 의사소통 맥락과 암기식 평가 지양</div>
+          <p>GRASPS, RAFTs, T.A.P.+OREO 프레임워크를 통해 예상 독자·청중과 목적이 분명한 과제를 설계하고, 구술형에서는 즉흥 질의응답(Q&amp;A)을 포함합니다.</p>
+        </div>
+        <div class="bar-item">
+          <div class="bar-item-title">관찰 가능한 4단계 질적 준거와 배점 정합성</div>
+          <p>‘잘함/보통/미흡’ 같은 추상적 서술 대신 4수준(매우 높음~낮음)의 질적 수식어와 하향식 배점 합계를 명확히 검증합니다.</p>
+        </div>
+      </div>
+
+      <div class="highlight-box">
+        <strong>핵심 유의 사항</strong> — 영어과 수행평가는 단순한 문법 오류 개수 세기나 본문 암기 낭독이 아니라,
+        학생이 목표 언어로 <strong>맥락에 맞게 의미를 구성하고 상호작용하며 성찰하는 과정</strong>을 타당하고 일관된 준거로 평가하는 데 초점을 둡니다.
+      </div>
+
+      <div class="page-footer">
+        <span>영어과 수업-평가 설계 연수안 · English Studio</span>
+        <span>4</span>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 5: 03 SCHEDULE ==================== -->
+    <section class="page">
+      <div class="kicker">03 · WORKSHOP SCHEDULE</div>
+      <h2 class="page-title">연수 프로그램 및 시간표</h2>
+      <div class="gold-rule"></div>
+
+      <p class="lead">
+        본 연수는 이론 강의를 최소화하고 <strong>진단 체험 → 직접 설계 → 동학년 모의 채점</strong>의 3단계 실습
+        사이클로 구성되어, 연수 종료 시점에 각 교사가 자신의 학기 수행평가 초안과 표준화 협의록을 완성하도록 설계했습니다.
+      </p>
+
+      <table class="editorial">
+        <thead>
+          <tr>
+            <th style="width: 14%;">차시 / 시간</th>
+            <th style="width: 24%;">모듈명</th>
+            <th style="width: 40%;">주요 실습 활동</th>
+            <th style="width: 22%;">English Studio 활용</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="label-col">도입 (15분)</td>
+            <td>오리엔테이션 &amp; 철학 공유</td>
+            <td>대구미래역량교육과정 영어과 4대 평가 원리 확인 및 교사 계정 로그인</td>
+            <td>교육과정 가이드 패널</td>
+          </tr>
+          <tr>
+            <td class="label-col">1차시 (45분)</td>
+            <td>[실습 1] 정합성 진단 체험</td>
+            <td>‘진단 체험용(Before)’ 설계안을 열어 오류 항목을 분석하고 개선 방향 토의</td>
+            <td>보관함 · 실시간 정합성 진단</td>
+          </tr>
+          <tr>
+            <td class="label-col">2차시 (60분)</td>
+            <td>[실습 2~3] Step 1~5 직접 설계</td>
+            <td>성취기준·핵심 개념·3층위 질문·수행과제·4단계 루브릭·WHERETO 작성 및 피드백 반영</td>
+            <td>Step-by-Step 워크숍 · 툴킷 · HWPX/체크리스트</td>
+          </tr>
+          <tr>
+            <td class="label-col">3차시 (50분)</td>
+            <td>[실습 4] 내부 표준화 &amp; 모의 채점</td>
+            <td>4수준+경계 사례 표본 답안 공동 가채점, JSON 채점 병합, 5점 초과 편차 재협의</td>
+            <td>내부 표준화 · 표본 뱅크 · 협의록 인쇄</td>
+          </tr>
+          <tr>
+            <td class="label-col">정리 (10분)</td>
+            <td>산출물 공유 및 현장 적용</td>
+            <td>완성된 평가 설계서·협의록·세특 관찰 가이드 점검 및 학교 적용 계획 수립</td>
+            <td>JSON 공유 · NEIS 가이드</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="two-col">
+        <div class="top-card">
+          <div class="top-card-title">기본형 (2시간 · 120분)</div>
+          <div class="two-col-big">설계 중심</div>
+          <p>진단 체험(20분) + Step 1~5 평가 설계 실습(65분) + 표본 1~2편 간단 표준화 시연(35분)</p>
+        </div>
+        <div class="top-card gold">
+          <div class="top-card-title">심화형 (3시간 · 180분)</div>
+          <div class="two-col-big">표준화 완결</div>
+          <p>진단 체험 + 논술/구술 평가 설계 완결 + 동학년 3인 이상 JSON 채점 병합 및 협의록 완성</p>
+        </div>
+      </div>
+
+      <div class="callout">
+        사전 준비: 참여 교사별 노트북(Chrome/Edge 권장), 담당 학기 교과서 또는 단원 목록.
+        체험 계정(<code>teacher</code> / <code>1234</code>)으로 별도 회원가입 없이 즉시 실습할 수 있습니다.
+      </div>
+
+      <div class="page-footer">
+        <span>영어과 수업-평가 설계 연수안 · English Studio</span>
+        <span>5</span>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 6: 04 MODULE 1 ==================== -->
+    <section class="page">
+      <div class="kicker">04 · DIAGNOSTIC PRACTICE</div>
+      <h2 class="page-title">[실습 1] 정합성 진단 체험 (Before → After)</h2>
+      <div class="gold-rule"></div>
+
+      <p class="lead">
+        좋은 평가 설계의 기준을 설명으로만 듣기보다, 현장에서 흔히 나타나는 ‘아쉬운 평가 설계안’을 직접 진단해 보는
+        과정으로 실습을 시작합니다. 교사들은 실시간 진단 엔진이 어떤 근거로 보완점을 짚어주는지 직관적으로 경험합니다.
+      </p>
+
+      <div class="three-col">
+        <div class="frame-box">
+          <div class="frame-box-title">1. Before 샘플 열기</div>
+          <p>[평가 설계] 상단 보관함에서 「진단 체험용(Before)」 클릭</p>
+        </div>
+        <div class="frame-box">
+          <div class="frame-box-title">2. 정합성 점수 분석</div>
+          <p>우측 진단 패널의 Step 1~5 경고(빨강)·제안(노랑) 항목 확인</p>
+        </div>
+        <div class="frame-box">
+          <div class="frame-box-title">3. 핵심 수정 실습</div>
+          <p>태도 단독·암기 과제·추상 루브릭을 직접 고치며 점수 상승 체험</p>
+        </div>
+      </div>
+
+      <div class="section-heading">진단 체험 샘플에 의도적으로 포함된 4가지 현장 오류</div>
+      <div class="card-stack">
+        <div class="top-card">
+          <div class="top-card-title">① 태도 영역 성취기준 단독 선정 ([9영02-09])</div>
+          <p>진단 패널이 즉시 경고를 표시하며, 지식·이해 또는 과정·기능 성취기준과 함께 구성하도록 교육과정 근거를 안내합니다.</p>
+        </div>
+        <div class="top-card">
+          <div class="top-card-title">② 본문 암기식 발표 과제 &amp; 상호작용 부재</div>
+          <p>‘교과서 본문을 외워 발표’하는 과제를 감지하고, 실제적 청중·목적과 즉흥 질의응답(Q&amp;A)을 포함한 의사소통 과제로 전환을 권고합니다.</p>
+        </div>
+        <div class="top-card">
+          <div class="top-card-title">③ 추상적 루브릭(‘매우 잘함/잘함/보통/미흡’) 및 배점 합계 불일치</div>
+          <p>관찰 가능한 수행 근거와 4단계 질적 수식어가 누락된 점을 지적하고, 총점 100점 정합성 오류를 자동으로 포착합니다.</p>
+        </div>
+        <div class="top-card">
+          <div class="top-card-title">④ 3층위 탐구질문 누락 및 WHERETO 수업-평가 단절</div>
+          <p>사실·개념·논쟁적 질문의 의문문(?) 구조와 차시별 WHERETO 요소 누락을 시각화하여 백워드 설계의 빈틈을 드러냅니다.</p>
+        </div>
+      </div>
+
+      <div class="page-footer">
+        <span>영어과 수업-평가 설계 연수안 · English Studio</span>
+        <span>6</span>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 7: 05 MODULE 2 ==================== -->
+    <section class="page">
+      <div class="kicker">05 · TASK &amp; RUBRIC DESIGN</div>
+      <h2 class="page-title">[실습 2] Step-by-Step 평가 설계 (Step 1~3)</h2>
+      <div class="gold-rule"></div>
+
+      <p class="lead">
+        진단 체험을 마친 뒤에는 <strong>「백지에서 새로 설계」</strong>(또는 공식 예시 복제)를 선택하여
+        자신의 담당 학년·단원에 맞는 논술형 또는 구술형 수행평가를 Step 1부터 Step 3까지 직접 설계합니다.
+      </p>
+
+      <div class="step-list">
+        <div class="step-row">
+          <div class="step-circle">1</div>
+          <div>
+            <div class="step-content-title">Step 1 · 기본 정보 및 성취기준 선정</div>
+            <p>
+              중학교 영어 / 고등학교 공통영어1·2를 선택하고, 논술형(가)·구술형(나) 반영 비율과 평가 시기를 입력합니다.
+              성취기준을 선택하면 연계 추천 핵심 개념과 명령어(Command Terms)가 자동으로 제안됩니다.
+            </p>
+          </div>
+        </div>
+        <div class="step-row">
+          <div class="step-circle">2</div>
+          <div>
+            <div class="step-content-title">Step 2 · 개념기반 탐구 및 [별표 1·2·4] 툴킷 설계</div>
+            <p>
+              핵심 개념 공식 정의와 부록 1 스캐폴드를 참고해 <strong>재구성된 핵심 아이디어(일반화 문장)</strong>와
+              <strong>3층위 탐구질문(사실적 → 개념적 → 토론·논쟁적)</strong>을 작성합니다.
+              툴킷 서랍에서 [별표 1] 소재, [별표 2] 의사소통 기능, [별표 4] 권장 언어형식과 전·중·후 전략을 선택해 [언어]+[맥락] 내용요소를 채웁니다.
+            </p>
+          </div>
+        </div>
+        <div class="step-row">
+          <div class="step-circle">3</div>
+          <div>
+            <div class="step-content-title">Step 3 · 수행과제(GRASPS/RAFTs/OREO) 및 4단계 루브릭 작성</div>
+            <p>
+              프레임워크 삽입 버튼으로 역할·독자·목적·산출물이 명확한 과제를 설계하고, AI 활용 허용/금지 기준을 명문화합니다.
+              공식 4단계 루브릭 프리셋을 불러와 평가 요소별 배점(합계 100점)과 수준별 질적 수식어를 정교화합니다.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="highlight-box">
+        <strong>실습 코칭 팁</strong> — Step 1~3을 작성하는 동안 우측 <strong>「실시간 교육과정 정합성 진단」</strong> 점수가
+        즉각 갱신됩니다. 각 단계 점수가 <strong>85점 이상</strong>이 되도록 경고(빨강) 항목을 먼저 해소한 뒤 다음 단계로 넘어가면,
+        설계의 논리적 일관성이 자연스럽게 확보됩니다.
+      </div>
+
+      <div class="page-footer">
+        <span>영어과 수업-평가 설계 연수안 · English Studio</span>
+        <span>7</span>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 8: 06 MODULE 3 ==================== -->
+    <section class="page">
+      <div class="kicker">06 · ALIGNMENT &amp; EXPORT</div>
+      <h2 class="page-title">[실습 3] 수업-평가 정렬 및 피드백·문서화 (Step 4~5)</h2>
+      <div class="gold-rule"></div>
+
+      <p class="lead">
+        설계된 수행과제가 일회성 시험에 그치지 않도록 차시별 교수·학습 흐름(WHERETO)과 루브릭을 정렬하고,
+        최종 단계에서 교사·학생·행정 업무에 바로 쓰이는 다양한 산출물로 출력합니다.
+      </p>
+
+      <div class="card-stack">
+        <div class="top-card">
+          <div class="top-card-title">Step 4 · 차시별 수업-평가 정렬(WHERETO) 점검</div>
+          <p>
+            빠른 태그 버튼(W·H·E·R·E2·T·O)으로 단원 차시 계획을 구성하면, 진단 엔진이
+            “루브릭의 모든 평가 요소가 실제 수업 차시에서 지도·피드백되고 있는지”와 누락된 WHERETO 요소를 자동 검증합니다.
+          </p>
+        </div>
+
+        <div class="top-card">
+          <div class="top-card-title">하이브리드 피드백 · 선택형 AI 수석교사 심층 코칭 (읽기 전용)</div>
+          <p>
+            내장 규칙 진단(API 키 불필요)에 더해, 필요 시 Gemini API 키를 연결해 현재 단계 또는 전체 설계안에 대한
+            <strong>강점 · 정합성 보완점 · 성찰 질문 · 내부 표준화 조언</strong>을 받을 수 있습니다.
+            AI는 교사가 작성한 계획을 절대 덮어쓰지 않으며, 수정 결정은 전적으로 교사가 내립니다.
+          </p>
+        </div>
+
+        <div class="top-card">
+          <div class="top-card-title">Step 5 · 교실·행정용 원클릭 문서 출력</div>
+          <p>
+            완성된 설계서는 ① <strong>HWPX(한글) 공식 평가계획서</strong>, ② <strong>학생 자기·동료피드백(2 Stars &amp; 1 Wish) 체크리스트</strong>,
+            ③ <strong>NEIS 과목별 세특 관찰 기록 가이드(A~D 수준별 증거·프레임)</strong>, ④ <strong>동학년 공유용 JSON 파일</strong>로 즉시 내보낼 수 있습니다.
+          </p>
+        </div>
+      </div>
+
+      <div class="callout">
+        연수 실습 과제: 각 교사는 자신의 Step 5 화면에서 <strong>학생 자기·동료 체크리스트</strong>와
+        <strong>NEIS 세특 관찰 가이드</strong>를 미리보기로 열어, 평가 기준이 학생 피드백과 생활기록부 관찰로 어떻게 연결되는지 확인합니다.
+      </div>
+
+      <div class="page-footer">
+        <span>영어과 수업-평가 설계 연수안 · English Studio</span>
+        <span>8</span>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 9: 07 MODULE 4 ==================== -->
+    <section class="page">
+      <div class="kicker">07 · INTERNAL STANDARDIZATION</div>
+      <h2 class="page-title">[실습 4] 동학년 내부 표준화 및 모의 채점</h2>
+      <div class="gold-rule"></div>
+
+      <p class="lead">
+        3차시에서는 3~4인 1조(동학년 교과협의회 단위)로 <strong>[내부 표준화]</strong> 스튜디오를 활용하여,
+        과제특수 채점 기준표를 다듬고 실제 학생 영어 답안 뱅크로 모의 가채점과 편차 해소 협의를 실습합니다.
+      </p>
+
+      <table class="editorial">
+        <thead>
+          <tr>
+            <th style="width: 26%;">내장 표본 답안 뱅크</th>
+            <th style="width: 16%;">구성</th>
+            <th style="width: 58%;">핵심 경계 사례 (교과협의회 집중 토론 포인트)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="label-col">중등 논술형 (RAFTs)</td>
+            <td>5편 (A~D)</td>
+            <td><strong>[B/C 경계 · 맥락 vs 어법]</strong> 문법은 깔끔하나 교환학생 대상 추천 칼럼 대신 개인 주말 일기로 작성된 답안 판정</td>
+          </tr>
+          <tr>
+            <td class="label-col">고등 논술형 (OREO)</td>
+            <td>5편 (A~D)</td>
+            <td><strong>[B/C 경계 · 논지 vs 어법]</strong> 실제 사례와 비판적 논지가 탁월하나 어법 오류가 반복되는 답안의 분리 채점 원칙</td>
+          </tr>
+          <tr>
+            <td class="label-col">중·고 구술형 (발표+Q&amp;A)</td>
+            <td>4편 (A~D)</td>
+            <td><strong>[B/C 경계 · 암기 vs 상호작용]</strong> 유창하게 대본을 암기 낭독했으나 즉흥 질의응답에서 침묵한 학생의 채점 기준</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="step-list">
+        <div class="step-row">
+          <div class="step-circle">1</div>
+          <div>
+            <div class="step-content-title">과제특수 채점 기준표 명문화</div>
+            <p>일반적 루브릭의 추상적 표현을 이번 과제만의 구체적 조건(근거 수, 필수 맥락, 허용 오타 범위 등)으로 상세화합니다.</p>
+          </div>
+        </div>
+        <div class="step-row">
+          <div class="step-circle">2</div>
+          <div>
+            <div class="step-content-title">개별 가채점 및 동학년 JSON 채점 병합</div>
+            <p>조원 교사들이 각자 표본 답안을 채점해 JSON으로 내보낸 뒤, 팀장 화면에서 <strong>「동료 채점 병합」</strong>으로 하나의 세션에 통합합니다.</p>
+          </div>
+        </div>
+        <div class="step-row">
+          <div class="step-circle">3</div>
+          <div>
+            <div class="step-content-title">5점 초과 편차 재협의 &amp; 표준화 협의록 인쇄/PDF</div>
+            <p>실시간 신뢰도 패널에서 교사 간 편차(&gt;5점)와 교사별 엄격/관대 경향을 확인하고, 합의 근거를 기록한 뒤 <strong>「표준화 협의록 인쇄/PDF」</strong>로 출력합니다.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="highlight-box">
+        <strong>표준화 핵심 원칙</strong> — 내부 표준화의 목적은 모든 교사가 기계적으로 똑같은 점수를 주는 것이 아니라,
+        <strong>경계선 답안에 대한 공통의 해석 준거</strong>를 명문화하여 학생과 학부모에게 투명하게 설명할 수 있는 채점 신뢰도를 확보하는 것입니다.
+      </div>
+
+      <div class="page-footer">
+        <span>영어과 수업-평가 설계 연수안 · English Studio</span>
+        <span>9</span>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 10: 08 FIELD APPLICATION ==================== -->
+    <section class="page">
+      <div class="kicker">08 · CLASSROOM TRANSFER</div>
+      <h2 class="page-title">학교 현장 적용 및 학생 학습 연계</h2>
+      <div class="gold-rule"></div>
+
+      <p class="lead">
+        연수에서 완성한 평가 설계안과 표준화 협의록은 학기 중 영어과 교과협의회와 실제 교실 수업에
+        즉시 투입할 수 있습니다. 교사의 평가 설계와 학생의 자기주도 학습이 하나의 흐름으로 연결됩니다.
+      </p>
+
+      <div class="two-col">
+        <div class="frame-box left-align">
+          <div class="frame-box-title">교사 협업 워크플로우</div>
+          <p>
+            · 학기 초: JSON 평가 설계서 공유 → 동학년 검토 → HWPX 공문서 확정<br />
+            · 평가 직후: 학생 표본 4~5편 익명 추출 → 공동 가채점 및 JSON 병합<br />
+            · 학기 말: 표준화 협의록 보관 및 NEIS 세특 관찰 가이드 활용
+          </p>
+        </div>
+        <div class="frame-box left-align">
+          <div class="frame-box-title">학생 학습·피드백 연계</div>
+          <p>
+            · [학생 공개] 버튼으로 수행과제 안내 및 4단계 루브릭 사전 공유<br />
+            · 자기·동료 체크리스트로 초안 수정(Revision) 과정 내실화<br />
+            · 연계 단어장(3D 카드·원어민 TTS·4종 퀴즈)으로 핵심 어휘 사전 습득
+          </p>
+        </div>
+      </div>
+
+      <div class="section-heading">학교별 정착을 위한 권장 운영 원칙</div>
+      <ul class="clean-list">
+        <li><strong>평가 이전 기준 공유:</strong> 수행과제 시작 차시에 루브릭과 학생 자기평가 체크리스트를 미리 배부하여 학생이 도달 목표를 명확히 인식하도록 합니다.</li>
+        <li><strong>과정 중 형성 피드백:</strong> 초안 작성 및 발표 리허설 단계에서 2 Stars &amp; 1 Wish 동료 피드백을 운영하여 평가가 곧 학습이 되도록 합니다.</li>
+        <li><strong>익명 표본 아카이빙:</strong> 학기마다 우수·보통·경계선 학생 답안(개인정보 마스킹 처리)을 축적해 다음 학년도 동학년 표준화 자산으로 활용합니다.</li>
+        <li><strong>구글 드라이브/시트 선택 연동:</strong> 필요 시 [내부 표준화] 내 Apps Script 연동을 통해 학교 자체 드라이브와 스프레드시트에 표본과 합의록을 안전하게 보관할 수 있습니다.</li>
+      </ul>
+
+      <div class="callout">
+        학생 체험 확인 방법: 로그인 화면에서 학생 아이디 <code>10101</code>(비밀번호 없음)로 접속하면,
+        교사가 공개한 수행평가 안내·루브릭과 연계 영어 단어장·4종 퀴즈 화면을 직접 확인할 수 있습니다.
+      </div>
+
+      <div class="page-footer">
+        <span>영어과 수업-평가 설계 연수안 · English Studio</span>
+        <span>10</span>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 11: 09 APPENDIX ==================== -->
+    <section class="page">
+      <div class="kicker">09 · OPERATIONS &amp; APPENDIX</div>
+      <h2 class="page-title">연수 운영 점검표 및 부록</h2>
+      <div class="gold-rule"></div>
+
+      <div class="section-heading">연수 환경 및 접속 정보</div>
+      <table class="editorial">
+        <thead>
+          <tr>
+            <th style="width: 24%;">항목</th>
+            <th style="width: 76%;">세부 내용</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="label-col">플랫폼 주소</td>
+            <td><code class="inline-url">https://wonsanggo-ai.github.io/english-studio/</code></td>
+          </tr>
+          <tr>
+            <td class="label-col">기본 체험 계정</td>
+            <td>교사 모드: <strong>teacher / 1234</strong> &nbsp;|&nbsp; 학생 모드: <strong>10101</strong> (비밀번호 없음)</td>
+          </tr>
+          <tr>
+            <td class="label-col">사전 준비물</td>
+            <td>개인 노트북(Wi-Fi 연결), 최신 웹 브라우저(Chrome / Edge), 담당 학년 영어 교과서 또는 단원 계획</td>
+          </tr>
+          <tr>
+            <td class="label-col">연수 최종 산출물</td>
+            <td>① 수행평가 설계서(HWPX/JSON) &nbsp;② 학생 자기·동료 체크리스트(PDF) &nbsp;③ 내부 표준화 협의록(PDF)</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="section-heading">연수 종료 전 교사 자가 점검 체크리스트</div>
+      <ul class="clean-list" style="list-style: none; padding-left: 2px;">
+        <li>☐ 태도 성취기준 단독 평가 없이 지식·이해/과정·기능 성취기준과 핵심 개념을 일관되게 연결하였는가?</li>
+        <li>☐ 3층위 탐구질문(사실·개념·논쟁적)이 의문문 형태로 제시되고 수행과제와 유기적으로 이어지는가?</li>
+        <li>☐ 4단계 루브릭의 배점 합계(100점)와 질적 수식어가 명확하며, 모든 평가 요소가 수업 차시(WHERETO)에 반영되었는가?</li>
+        <li>☐ 동학년 교사들과 경계선 표본 답안을 공동 가채점하고, 5점 초과 편차에 대한 합의 기준을 명문화하였는가?</li>
+        <li>☐ 평가 결과가 학생 자기·동료 피드백 및 NEIS 세특 관찰 기록으로 자연스럽게 환류되도록 계획하였는가?</li>
+      </ul>
+
+      <div class="closing-block">
+        <div>
+          <div class="closing-title">English Studio · 영어과 수업-평가 설계 연수안</div>
+          <div class="closing-sub">
+            대구미래역량교육과정 영어과 기반 교사 주도 평가 설계 · 내부 표준화 워크숍 가이드<br />
+            발행: 2026. 12. · 페이지 11
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
