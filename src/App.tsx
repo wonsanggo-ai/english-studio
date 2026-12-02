@@ -150,9 +150,15 @@ function loadPersistedData(): {
                 !parsed.settings.orgName || /vocabmaster/i.test(String(parsed.settings.orgName))
                   ? DEFAULT_SETTINGS.orgName
                   : parsed.settings.orgName,
-              liveWordsSheetUrl: stripLegacySheetUrl(parsed.settings.liveWordsSheetUrl),
-              liveStudentsSheetUrl: stripLegacySheetUrl(parsed.settings.liveStudentsSheetUrl),
-              liveTeachersSheetUrl: stripLegacySheetUrl(parsed.settings.liveTeachersSheetUrl),
+              liveWordsSheetUrl:
+                stripLegacySheetUrl(parsed.settings.liveWordsSheetUrl) ||
+                DEFAULT_SETTINGS.liveWordsSheetUrl,
+              liveStudentsSheetUrl:
+                stripLegacySheetUrl(parsed.settings.liveStudentsSheetUrl) ||
+                DEFAULT_SETTINGS.liveStudentsSheetUrl,
+              liveTeachersSheetUrl:
+                stripLegacySheetUrl(parsed.settings.liveTeachersSheetUrl) ||
+                DEFAULT_SETTINGS.liveTeachersSheetUrl,
             }
           : DEFAULT_SETTINGS,
       };
