@@ -1,18 +1,23 @@
 import React, { useState } from 'react';
 import { BookOpen, ClipboardCheck, GraduationCap, LogIn, Scale, ShieldCheck } from 'lucide-react';
-import type { AppSettings, Student } from '../types';
+import type { AppSettings, Student, TeacherAccount } from '../types';
 
 interface LoginViewProps {
   settings: AppSettings;
   students: Student[];
+  teachers: TeacherAccount[];
   onStudentLogin: (studentId: string, remember: boolean) => void;
-  onAdminLogin: (level: 'teacher' | 'superadmin') => void;
+  onAdminLogin: (
+    level: 'teacher' | 'superadmin',
+    teacherInfo?: { id: string; name: string }
+  ) => void;
   showToast: (msg: string, type?: 'info' | 'success' | 'warning' | 'error') => void;
 }
 
 export const LoginView: React.FC<LoginViewProps> = ({
   settings,
   students,
+  teachers,
   onStudentLogin,
   onAdminLogin,
   showToast,
@@ -42,14 +47,24 @@ export const LoginView: React.FC<LoginViewProps> = ({
   const handleAdminSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const id = adminId.trim();
+    const normId = id.replace(/\s+/g, '').toLowerCase();
     const pw = adminPw.trim();
     if (id === settings.superAdminId && pw === settings.superAdminPw) {
-      onAdminLogin('superadmin');
-    } else if (id === settings.adminId && pw === settings.adminPw) {
-      onAdminLogin('teacher');
-    } else {
-      showToast('교사 또는 관리자 아이디/비밀번호가 올바르지 않습니다.', 'error');
+      onAdminLogin('superadmin', { id: settings.superAdminId, name: '관리자' });
+      return;
     }
+    const matchedTeacher = teachers.find(
+      (t) => t.id.replace(/\s+/g, '').toLowerCase() === normId
+    );
+    if (matchedTeacher && matchedTeacher.password === pw) {
+      onAdminLogin('teacher', { id: matchedTeacher.id, name: matchedTeacher.name });
+      return;
+    }
+    if (id === settings.adminId && pw === settings.adminPw) {
+      onAdminLogin('teacher', { id: settings.adminId, name: '대표 교사' });
+      return;
+    }
+    showToast('교사 또는 관리자 아이디/비밀번호가 올바르지 않습니다.', 'error');
   };
 
   return (
@@ -258,13 +273,18 @@ export const LoginView: React.FC<LoginViewProps> = ({
               >
                 <ShieldCheck className="w-4 h-4" /> 교사 · 관리자 대시보드 입장
               </button>
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-[#DCE1E7] text-xs text-slate-600 leading-relaxed">
-                교사·관리자 전용 계정으로 로그인하면{' '}
-                <strong className="text-slate-800">
-                  5단계 수행평가 설계·실시간 피드백, 동학년 내부 표준화(과제특수 기준·공동 가채점),
-                  학반 대시보드 및 단어장 관리
-                </strong>{' '}
-                기능을 이용할 수 있습니다.
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-[#DCE1E7] text-xs text-slate-600 leading-relaxed space-y-1">
+                <div>
+                  교사·관리자 전용 계정으로 로그인하면{' '}
+                  <strong className="text-slate-800">
+                    5단계 수행평가 설계·실시간 피드백, 동학년 내부 표준화(과제특수 기준·공동 가채점),
+                    학반 대시보드 및 단어장 관리
+                  </strong>{' '}
+                  기능을 이용할 수 있습니다.
+                </div>
+                <div className="text-[11px] text-[#005596] font-semibold">
+                  연수·실습 교사 계정: <code>teacher1</code> ~ <code>teacher20</code> (또는 <code>teacher</code>) · 비밀번호 <code>1234</code>
+                </div>
               </div>
             </form>
           )}

@@ -74,6 +74,7 @@ interface AdminStandardizationViewProps {
   onUpdateSettings: (next: AppSettings) => void;
   showToast: (msg: string, type?: 'info' | 'success' | 'warning' | 'error') => void;
   onGoToAssessment?: () => void;
+  currentTeacherName?: string;
 }
 
 const BAND_META: {
@@ -247,6 +248,7 @@ export const AdminStandardizationView: React.FC<AdminStandardizationViewProps> =
   onUpdateSettings,
   showToast,
   onGoToAssessment,
+  currentTeacherName,
 }) => {
   const [plans, setPlans] = useState<AssessmentDesignPlan[]>(() => loadAvailablePlans());
   const [selectedPlanId, setSelectedPlanId] = useState<string>(() => plans[0]?.id || '');
@@ -823,6 +825,34 @@ export const AdminStandardizationView: React.FC<AdminStandardizationViewProps> =
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {currentTeacherName && !session.teachers.includes(currentTeacherName) && (
+              <button
+                type="button"
+                onClick={() => {
+                  const defaultScoreMap: Record<string, number> = {};
+                  for (const row of session.taskSpecificRubric) {
+                    defaultScoreMap[row.criterionId] = row.points;
+                  }
+                  saveSession(
+                    {
+                      ...session,
+                      teachers: [...session.teachers, currentTeacherName],
+                      samples: session.samples.map((s) => ({
+                        ...s,
+                        scoresByTeacher: {
+                          ...s.scoresByTeacher,
+                          [currentTeacherName]: { ...defaultScoreMap },
+                        },
+                      })),
+                    },
+                    `현재 로그인한 "${currentTeacherName}" 채점 열을 추가했습니다.`
+                  );
+                }}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold"
+              >
+                <Plus className="w-3.5 h-3.5" /> 내 이름({currentTeacherName}) 채점 열 추가
+              </button>
+            )}
             {STANDARDIZATION_SAMPLE_BANKS.filter((b) => b.format === 'written').map((bank) => (
               <button
                 key={bank.id}
