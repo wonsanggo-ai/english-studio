@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -12,6 +12,7 @@ import {
   Download,
   Eye,
   EyeOff,
+  FileJson,
   FilePlus2,
   FileText,
   FolderOpen,
@@ -32,7 +33,14 @@ import {
   Scale,
   Sparkles,
   Trash2,
+  Upload,
 } from 'lucide-react';
+import { DIAGNOSTIC_WORKSHOP_PLAN_SAMPLES } from '../data/standardizationSamples';
+import {
+  downloadJsonFile,
+  openNeisObservationGuideWindow,
+  openStudentChecklistWindow,
+} from '../utils/documentExports';
 import {
   buildDefaultAbsenteeNotes,
   buildDefaultAssessmentPurpose,
@@ -308,6 +316,7 @@ export const AdminAssessmentView: React.FC<AdminAssessmentViewProps> = ({
 
   // Guided step-by-step workspace state
   const [currentStep, setCurrentStep] = useState<DesignStepNumber>(1);
+  const planJsonInputRef = useRef<HTMLInputElement | null>(null);
   const [viewMode, setViewMode] = useState<'step' | 'all'>('step');
   const [focusedConcept, setFocusedConcept] = useState<string>('의사소통');
   const [showExamplesPanel, setShowExamplesPanel] = useState(false);
@@ -1137,8 +1146,90 @@ export const AdminAssessmentView: React.FC<AdminAssessmentViewProps> = ({
 
       {/* Saved Plans Drawer */}
       {showSavedDrawer && (
-        <section className="no-print bg-white rounded-2xl border border-[#DCE1E7] shadow-xs p-5 space-y-3">
-          <h2 className="text-base font-extrabold text-[#1B365D]">내 평가 설계 보관함</h2>
+        <section className="no-print bg-white rounded-2xl border border-[#DCE1E7] shadow-xs p-5 space-y-4">
+          <input
+            ref={planJsonInputRef}
+            type="file"
+            accept="application/json,.json"
+            className="hidden"
+            onChange={async (e) => {
+              const file = e.target.files?.[0];
+              e.target.value = '';
+              if (!file) return;
+              try {
+                const parsed = JSON.parse(await file.text()) as AssessmentDesignPlan;
+                if (!parsed || !parsed.subjectId || !CURRICULUM_SUBJECTS[parsed.subjectId]) {
+                  showToast('올바른 평가 설계서 JSON 파일이 아닙니다.', 'error');
+                  return;
+                }
+                setPlan(ensureDualTasks({ ...parsed, updatedAt: new Date().toISOString() }));
+                setShowSavedDrawer(false);
+                setAiCoaching(null);
+                showToast(`"${parsed.title || file.name}" 평가 설계서를 불러왔습니다.`, 'success');
+              } catch {
+                showToast('JSON 파일을 읽는 중 오류가 발생했습니다.', 'error');
+              }
+            }}
+          />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-extrabold text-[#1B365D]">
+              내 평가 설계 보관함 · 동학년 JSON 공유 · 진단 체험
+            </h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const safe = (normalizedPlan.title || '평가설계서').replace(/[\\/:*?"<>|]/g, '_');
+                  downloadJsonFile(`평가설계서_${safe}.json`, normalizedPlan);
+                  showToast('현재 평가 설계서를 JSON 파일로 내보냈습니다.', 'success');
+                }}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold"
+              >
+                <FileJson className="w-3.5 h-3.5 text-indigo-600" /> 현재 설계서 JSON 내보내기
+              </button>
+              <button
+                type="button"
+                onClick={() => planJsonInputRef.current?.click()}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 text-xs font-bold"
+              >
+                <Upload className="w-3.5 h-3.5" /> JSON 설계서 불러오기
+              </button>
+            </div>
+          </div>
+
+          {/* Before/After Diagnostic Workshop Sample */}
+          <div className="rounded-xl bg-rose-50/60 border border-rose-200 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            {DIAGNOSTIC_WORKSHOP_PLAN_SAMPLES.map((ws) => (
+              <React.Fragment key={ws.id}>
+                <div className="space-y-1">
+                  <span className={`inline-block px-2 py-0.5 rounded-full border text-[10px] font-extrabold ${ws.badgeCls}`}>
+                    {ws.tag}
+                  </span>
+                  <div className="text-xs font-extrabold text-rose-950">{ws.title}</div>
+                  <p className="text-[11px] text-rose-900/80 leading-relaxed">{ws.subtitle}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const loaded: AssessmentDesignPlan = ensureDualTasks({
+                      ...ws.plan,
+                      id: `plan-workshop-${Date.now()}`,
+                      updatedAt: new Date().toISOString(),
+                    });
+                    setPlan(loaded);
+                    setActiveTaskTab(ws.plan.format);
+                    setCurrentStep(1);
+                    setShowSavedDrawer(false);
+                    setAiCoaching(null);
+                    showToast('진단 체험용(Before) 설계안을 열었습니다. 우측 실시간 진단 피드백을 확인해 보세요!', 'info');
+                  }}
+                  className="shrink-0 px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold"
+                >
+                  진단 체험 열기
+                </button>
+              </React.Fragment>
+            ))}
+          </div>
           {savedPlans.length === 0 ? (
             <p className="text-xs text-slate-500 py-3">
               저장된 평가 설계서가 아직 없습니다. 아래에서 설계를 진행한 뒤 &ldquo;저장&rdquo;을 눌러 보세요.
@@ -2935,6 +3026,38 @@ export const AdminAssessmentView: React.FC<AdminAssessmentViewProps> = ({
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const ok = openStudentChecklistWindow(
+                        normalizedPlan,
+                        activeTask,
+                        settings.orgName
+                      );
+                      if (!ok) {
+                        showToast('팝업이 차단되었습니다. 브라우저 팝업 허용 후 다시 시도해 주세요.', 'warning');
+                      }
+                    }}
+                    className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 hover:bg-amber-100 text-xs font-extrabold"
+                  >
+                    <ClipboardCheck className="w-3.5 h-3.5" /> 학생 자기·동료 체크리스트
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const ok = openNeisObservationGuideWindow(
+                        normalizedPlan,
+                        activeTask,
+                        settings.orgName
+                      );
+                      if (!ok) {
+                        showToast('팝업이 차단되었습니다. 브라우저 팝업 허용 후 다시 시도해 주세요.', 'warning');
+                      }
+                    }}
+                    className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-900 hover:bg-indigo-100 text-xs font-extrabold"
+                  >
+                    <BookOpen className="w-3.5 h-3.5" /> NEIS 세특 관찰 가이드
+                  </button>
                   <button
                     type="button"
                     onClick={handleCopyMarkdown}

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import {
   BarChart3,
   CheckCircle2,
@@ -17,18 +17,41 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { AdminAssessmentView } from './components/AdminAssessmentView';
-import { AdminResourcesView } from './components/AdminResourcesView';
-import { AdminStandardizationView } from './components/AdminStandardizationView';
-import { AdminStatsView } from './components/AdminStatsView';
-import { AdminStudentsView } from './components/AdminStudentsView';
 import { LoginView } from './components/LoginView';
-import { StudentAssessmentView } from './components/StudentAssessmentView';
 import { StudentDecksView } from './components/StudentDecksView';
-import { StudentQuizView } from './components/StudentQuizView';
-import { StudentRankingView } from './components/StudentRankingView';
-import { StudentStudyView } from './components/StudentStudyView';
-import { TeacherDashboardView } from './components/TeacherDashboardView';
+
+const AdminAssessmentView = lazy(() =>
+  import('./components/AdminAssessmentView').then((m) => ({ default: m.AdminAssessmentView }))
+);
+const AdminResourcesView = lazy(() =>
+  import('./components/AdminResourcesView').then((m) => ({ default: m.AdminResourcesView }))
+);
+const AdminStandardizationView = lazy(() =>
+  import('./components/AdminStandardizationView').then((m) => ({
+    default: m.AdminStandardizationView,
+  }))
+);
+const AdminStatsView = lazy(() =>
+  import('./components/AdminStatsView').then((m) => ({ default: m.AdminStatsView }))
+);
+const AdminStudentsView = lazy(() =>
+  import('./components/AdminStudentsView').then((m) => ({ default: m.AdminStudentsView }))
+);
+const StudentAssessmentView = lazy(() =>
+  import('./components/StudentAssessmentView').then((m) => ({ default: m.StudentAssessmentView }))
+);
+const StudentQuizView = lazy(() =>
+  import('./components/StudentQuizView').then((m) => ({ default: m.StudentQuizView }))
+);
+const StudentRankingView = lazy(() =>
+  import('./components/StudentRankingView').then((m) => ({ default: m.StudentRankingView }))
+);
+const StudentStudyView = lazy(() =>
+  import('./components/StudentStudyView').then((m) => ({ default: m.StudentStudyView }))
+);
+const TeacherDashboardView = lazy(() =>
+  import('./components/TeacherDashboardView').then((m) => ({ default: m.TeacherDashboardView }))
+);
 import { DEFAULT_DECKS, DEFAULT_SETTINGS, DEFAULT_STUDENTS } from './data/defaultData';
 import type {
   AdminTab,
@@ -106,6 +129,10 @@ function loadPersistedData(): {
           ? {
               ...DEFAULT_SETTINGS,
               ...parsed.settings,
+              orgName:
+                !parsed.settings.orgName || /vocabmaster/i.test(String(parsed.settings.orgName))
+                  ? DEFAULT_SETTINGS.orgName
+                  : parsed.settings.orgName,
               liveWordsSheetUrl:
                 parsed.settings.liveWordsSheetUrl || DEFAULT_SETTINGS.liveWordsSheetUrl,
               liveStudentsSheetUrl:
@@ -1159,6 +1186,13 @@ export default function App() {
 
           {/* Main Content */}
           <main className="flex-1">
+            <Suspense
+              fallback={
+                <div className="max-w-4xl mx-auto px-4 py-16 text-center text-sm font-bold text-slate-500">
+                  화면을 불러오는 중입니다...
+                </div>
+              }
+            >
             {session.role === 'student' && currentStudent ? (
               <>
                 {studentTab === 'decks' && (
@@ -1305,6 +1339,7 @@ export default function App() {
                 )}
               </>
             )}
+            </Suspense>
           </main>
 
           <footer className="no-print border-t border-[#DCE1E7] bg-white py-4 px-4 text-center text-xs text-slate-500">
