@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowDownToLine,
+  ArrowLeft,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -11,13 +12,16 @@ import {
   Code2,
   Copy,
   Download,
+  Lightbulb,
   Link2,
   Loader2,
+  MessageSquareText,
   Plus,
   Printer,
   RefreshCw,
   Save,
   Scale,
+  Sparkles,
   Trash2,
   Users,
 } from 'lucide-react';
@@ -31,6 +35,13 @@ import type {
   StandardizationSession,
   TaskSpecificRubricRow,
 } from '../types';
+import { evaluateStandardizationSession } from '../utils/assessmentFeedback';
+import {
+  GEMINI_API_KEY_STORAGE,
+  loadSavedGeminiModel,
+  requestAiStandardizationFeedback,
+  type AiStandardizationCoachingFeedback,
+} from '../utils/geminiApi';
 import { downloadCsvFile } from '../utils/helpers';
 import {
   loadSessionsFromDriveSheet,
@@ -48,6 +59,7 @@ interface AdminStandardizationViewProps {
   settings: AppSettings;
   onUpdateSettings: (next: AppSettings) => void;
   showToast: (msg: string, type?: 'info' | 'success' | 'warning' | 'error') => void;
+  onGoToAssessment?: () => void;
 }
 
 const BAND_META: {
@@ -197,6 +209,7 @@ export const AdminStandardizationView: React.FC<AdminStandardizationViewProps> =
   settings,
   onUpdateSettings,
   showToast,
+  onGoToAssessment,
 }) => {
   const [plans, setPlans] = useState<AssessmentDesignPlan[]>(() => loadAvailablePlans());
   const [selectedPlanId, setSelectedPlanId] = useState<string>(() => plans[0]?.id || '');
@@ -206,6 +219,8 @@ export const AdminStandardizationView: React.FC<AdminStandardizationViewProps> =
   );
   const [newTeacherName, setNewTeacherName] = useState('');
   const [activeSampleIdx, setActiveSampleIdx] = useState(0);
+  const [isLoadingAiStd, setIsLoadingAiStd] = useState(false);
+  const [aiStdFeedback, setAiStdFeedback] = useState<AiStandardizationCoachingFeedback | null>(null);
 
   // Google Drive / Apps Script sync UI state
   const [gasUrlInput, setGasUrlInput] = useState(settings.standardizationGasUrl || '');
@@ -235,6 +250,47 @@ export const AdminStandardizationView: React.FC<AdminStandardizationViewProps> =
     () => (selectedPlan ? getTaskFromPlan(selectedPlan, selectedFormat) : null),
     [selectedPlan, selectedFormat]
   );
+
+  const stdDiagnostic = useMemo(
+    () => (session ? evaluateStandardizationSession(session) : null),
+    [session]
+  );
+
+  const handleRequestAiStdFeedback = async () => {
+    if (!selectedPlan || !session || !stdDiagnostic) return;
+    let savedKey = '';
+    try {
+      savedKey = localStorage.getItem(GEMINI_API_KEY_STORAGE) || '';
+    } catch {
+      // ignore
+    }
+    if (!savedKey.trim()) {
+      showToast(
+        'AI 표준화 컨설팅을 이용하려면 [평가 설계] 탭 상단의 [AI 코칭 API (선택)]에서 Gemini API 키를 먼저 설정해 주세요.',
+        'warning'
+      );
+      return;
+    }
+    setIsLoadingAiStd(true);
+    try {
+      const res = await requestAiStandardizationFeedback({
+        apiKey: savedKey,
+        model: loadSavedGeminiModel(),
+        plan: selectedPlan,
+        session,
+        diagnostic: stdDiagnostic,
+      });
+      setAiStdFeedback(res);
+      showToast('내부 표준화 경계 기준 및 채점 눈맞춤 컨설팅 피드백이 도착했습니다.', 'success');
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : 'AI 표준화 피드백 요청 중 오류가 발생했습니다.',
+        'error'
+      );
+    } finally {
+      setIsLoadingAiStd(false);
+    }
+  };
 
   const saveSession = (next: StandardizationSession, toastMsg?: string) => {
     const updated = { ...next, updatedAt: new Date().toISOString() };
@@ -496,17 +552,26 @@ export const AdminStandardizationView: React.FC<AdminStandardizationViewProps> =
     showToast('과제특수 채점 기준표 CSV 파일이 다운로드되었습니다.', 'success');
   };
 
-  if (!selectedPlan || !session || !currentTask) {
+  if (!selectedPlan || !session || !currentTask || !stdDiagnostic) {
     return (
       <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10">
-        <div className="bg-white rounded-2xl border border-[#DCE1E7] p-8 text-center space-y-3">
+        <div className="bg-white rounded-2xl border border-[#DCE1E7] p-8 text-center space-y-4">
           <Scale className="w-8 h-8 text-[#005596] mx-auto" />
           <h1 className="text-lg font-extrabold text-[#1B365D]">
             먼저 [평가 설계] 탭에서 수행평가 계획을 열어 주세요
           </h1>
           <p className="text-xs sm:text-sm text-slate-600">
-            평가 설계 스튜디오에서 수행평가 설계서를 작성하면 해당 채점 기준표를 바탕으로 내부 표준화를 진행할 수 있습니다.
+            교사 주도 평가 설계 스튜디오에서 수행평가 설계서를 작성하면 해당 채점 기준표를 바탕으로 동학년 내부 표준화를 진행할 수 있습니다.
           </p>
+          {onGoToAssessment && (
+            <button
+              type="button"
+              onClick={onGoToAssessment}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#1B365D] hover:bg-[#005596] text-white text-xs font-extrabold transition"
+            >
+              <ArrowLeft className="w-4 h-4" /> [평가 설계] 스튜디오로 이동
+            </button>
+          )}
         </div>
       </div>
     );
@@ -520,17 +585,26 @@ export const AdminStandardizationView: React.FC<AdminStandardizationViewProps> =
           <div className="space-y-1">
             <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 text-xs font-bold text-sky-100">
               <Scale className="w-3.5 h-3.5" />
-              INTERNAL STANDARDIZATION · 과제특수 채점 기준표
+              INTERNAL STANDARDIZATION · 대구미래역량 Ⅳ-3 일관된 평가 준거
             </div>
             <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight">
-              수행평가 내부 표준화 스튜디오
+              수행평가 내부 표준화 · 채점 신뢰도 스튜디오
             </h1>
             <p className="text-xs sm:text-sm text-sky-100/90 max-w-2xl">
-              일반적 채점 기준표를 바탕으로 <strong>세부 채점 기준표(과제특수 채점 기준표)</strong>를 작성하고,
-              여러 교사가 표본 답안을 공동 가채점하며 <strong>밴드별 특성 메모와 채점 합의</strong>를 기록합니다.
+              일반적 채점 기준표를 바탕으로 <strong>과제특수 채점 기준표</strong>를 명문화하고,
+              동학년 교사들이 표본 답안을 공동 가채점하며 <strong>채점 편차 분석·경계 기준 합의</strong>를 기록합니다.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {onGoToAssessment && (
+              <button
+                type="button"
+                onClick={onGoToAssessment}
+                className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/25 text-xs font-bold"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" /> 평가 설계
+              </button>
+            )}
             <button
               type="button"
               onClick={handleRefreshPlans}
@@ -784,6 +858,192 @@ export const AdminStandardizationView: React.FC<AdminStandardizationViewProps> =
                 <pre className="p-3 rounded-xl bg-slate-900 text-slate-100 text-[11px] overflow-x-auto max-h-64 leading-relaxed">
                   {STANDARDIZATION_APPS_SCRIPT_CODE}
                 </pre>
+              )}
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* Real-Time Standardization Diagnostic & Rater Calibration Feedback Panel */}
+      <section className="no-print bg-white rounded-2xl border border-[#DCE1E7] shadow-xs p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <div className="space-y-0.5">
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-extrabold text-[#005596] uppercase tracking-wider">
+                STANDARDIZATION READINESS &amp; CALIBRATION FEEDBACK
+              </span>
+              <span
+                className={`px-2 py-0.5 rounded-full text-xs font-black ${
+                  stdDiagnostic.overallScore >= 85
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : stdDiagnostic.overallScore >= 60
+                    ? 'bg-sky-100 text-[#005596]'
+                    : 'bg-amber-100 text-amber-900'
+                }`}
+              >
+                표준화 준비도 {stdDiagnostic.overallScore}점
+              </span>
+            </div>
+            <h2 className="text-base font-extrabold text-[#1B365D]">
+              내부 표준화 실시간 진단 · 교사 간 채점 신뢰도 피드백
+            </h2>
+          </div>
+          <button
+            type="button"
+            disabled={isLoadingAiStd}
+            onClick={handleRequestAiStdFeedback}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1B365D] hover:bg-[#005596] text-white text-xs font-extrabold disabled:opacity-50 transition"
+          >
+            {isLoadingAiStd ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+            )}
+            AI 표준화 경계 기준 컨설팅 (선택)
+          </button>
+        </div>
+
+        {/* KPI & Band Coverage Row */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-1">
+            <div className="text-[11px] font-bold text-slate-500">과제특수 채점 기준 구체화율</div>
+            <div className="flex items-baseline justify-between">
+              <span className="text-lg font-black text-[#1B365D]">
+                {stdDiagnostic.specCompletionPct}%
+              </span>
+              <span className="text-[11px] font-semibold text-slate-500">
+                경계 메모 {stdDiagnostic.bandNoteCount}/{session.taskSpecificRubric.length}개
+              </span>
+            </div>
+            <div className="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden">
+              <div
+                className="h-full bg-[#005596] rounded-full"
+                style={{ width: `${stdDiagnostic.specCompletionPct}%` }}
+              />
+            </div>
+          </div>
+
+          <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-1.5">
+            <div className="text-[11px] font-bold text-slate-500">
+              수준별 앵커(Anchor) 표본 확보 ({stdDiagnostic.coveredBands.length}/4 밴드)
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {BAND_META.map((b) => {
+                const covered = stdDiagnostic.coveredBands.includes(b.id);
+                return (
+                  <span
+                    key={b.id}
+                    className={`px-2 py-0.5 rounded-full text-[11px] font-extrabold ${
+                      covered
+                        ? b.badgeCls
+                        : 'bg-white border border-dashed border-slate-300 text-slate-400'
+                    }`}
+                  >
+                    {covered ? '✓ ' : ''}
+                    {b.label}
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-1.5">
+            <div className="text-[11px] font-bold text-slate-500">
+              교사별 가채점 경향 (전체 평균 대비 편차)
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {stdDiagnostic.teacherBiasStats.map((st) => {
+                const badgeCls =
+                  st.tendencyLabel === '평균 부합'
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : st.tendencyLabel === '엄격 경향'
+                    ? 'bg-indigo-100 text-indigo-800'
+                    : 'bg-amber-100 text-amber-900';
+                return (
+                  <span
+                    key={st.teacherName}
+                    className={`px-2 py-0.5 rounded-lg text-[11px] font-bold ${badgeCls}`}
+                    title={`평균 ${st.avgScore}점 (전체 평균 대비 ${st.deltaFromMean >= 0 ? '+' : ''}${st.deltaFromMean}점)`}
+                  >
+                    {st.teacherName} {st.avgScore}점 ({st.tendencyLabel})
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* Rule-Based Diagnostic Feedback Items */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+          {stdDiagnostic.items.map((item) => {
+            const cls =
+              item.severity === 'pass'
+                ? 'bg-emerald-50/70 border-emerald-200 text-emerald-950'
+                : item.severity === 'warn'
+                ? 'bg-rose-50/80 border-rose-200 text-rose-950'
+                : 'bg-amber-50/70 border-amber-200 text-amber-950';
+            return (
+              <div key={item.id} className={`rounded-xl border p-3 space-y-1 text-xs ${cls}`}>
+                <div className="flex items-start gap-1.5 font-extrabold">
+                  {item.severity === 'pass' ? (
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                  ) : item.severity === 'warn' ? (
+                    <AlertTriangle className="w-3.5 h-3.5 text-rose-600 shrink-0 mt-0.5" />
+                  ) : (
+                    <Lightbulb className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
+                  )}
+                  <span className="leading-snug">{item.title}</span>
+                </div>
+                <p className="text-[11px] leading-relaxed opacity-90 pl-5">{item.detail}</p>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Optional AI Standardization Consulting Feedback */}
+        {aiStdFeedback && (
+          <div className="rounded-xl bg-sky-50/70 border border-sky-200 p-4 space-y-3 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 font-extrabold text-[#1B365D]">
+                <MessageSquareText className="w-4 h-4 text-[#005596]" />
+                AI 내부 표준화 컨설팅 피드백 (협의회 참고용 · 자동 덮어쓰기 없음)
+              </div>
+              <span className="text-[10px] text-slate-500">{aiStdFeedback.generatedAt}</span>
+            </div>
+            <p className="text-slate-800 font-medium leading-relaxed">{aiStdFeedback.summary}</p>
+            {aiStdFeedback.boundarySuggestions.length > 0 && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                {aiStdFeedback.boundarySuggestions.map((b, i) => (
+                  <div key={i} className="rounded-xl bg-white border border-sky-200 p-3 space-y-1">
+                    <div className="font-extrabold text-[#005596]">[{b.element}] 경계 기준 제안</div>
+                    <div className="text-[11px] text-slate-600">• 모호 지점: {b.issue}</div>
+                    <div className="text-[11px] font-semibold text-slate-800">
+                      • 추천 규칙: {b.suggestedBoundaryRule}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {aiStdFeedback.raterCalibrationNotes.length > 0 && (
+                <div className="rounded-xl bg-white/80 border border-slate-200 p-3 space-y-1">
+                  <div className="font-extrabold text-[#1B365D]">교사 간 채점 눈맞춤(Calibration) 조언</div>
+                  <ul className="list-disc list-inside text-[11px] text-slate-700 space-y-0.5">
+                    {aiStdFeedback.raterCalibrationNotes.map((n, i) => (
+                      <li key={i}>{n}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {aiStdFeedback.discussionQuestions.length > 0 && (
+                <div className="rounded-xl bg-white/80 border border-slate-200 p-3 space-y-1">
+                  <div className="font-extrabold text-[#1B365D]">동학년 교과협의회 토의 안건</div>
+                  <ul className="list-disc list-inside text-[11px] text-slate-700 space-y-0.5">
+                    {aiStdFeedback.discussionQuestions.map((q, i) => (
+                      <li key={i}>{q}</li>
+                    ))}
+                  </ul>
+                </div>
               )}
             </div>
           </div>

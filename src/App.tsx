@@ -141,7 +141,7 @@ export default function App() {
   const [session, setSession] = useState<Session>(() => loadPersistedSession());
 
   const [studentTab, setStudentTab] = useState<StudentTab>('decks');
-  const [adminTab, setAdminTab] = useState<AdminTab>('dashboard');
+  const [adminTab, setAdminTab] = useState<AdminTab>('assessment');
   const [activeDeckId, setActiveDeckId] = useState<string>(initial.decks[0]?.id || '');
   const [wrongReviewIds, setWrongReviewIds] = useState<string[]>([]);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -162,7 +162,7 @@ export default function App() {
       // ignore
     }
     if (settings.orgName) {
-      document.title = `${settings.orgName} — VocabMaster`;
+      document.title = `${settings.orgName} — English Studio (영어과 평가 설계 · 내부 표준화)`;
     }
   }, [decks, students, settings]);
 
@@ -291,8 +291,8 @@ export default function App() {
           return;
         }
 
-        if (state.session.role === 'admin' && state.adminTab !== 'dashboard') {
-          setAdminTab('dashboard');
+        if (state.session.role === 'admin' && state.adminTab !== 'assessment') {
+          setAdminTab('assessment');
           return;
         }
       }
@@ -340,7 +340,7 @@ export default function App() {
     const next: Session = { role: 'admin', adminLevel: level };
     navStackRef.current = [];
     setSession(next);
-    setAdminTab('dashboard');
+    setAdminTab('assessment');
     try {
       sessionStorage.setItem(SESSION_KEY, JSON.stringify(next));
       localStorage.removeItem(SESSION_KEY);
@@ -925,11 +925,11 @@ export default function App() {
   ];
 
   const adminNavItems: { id: AdminTab; label: string; icon: React.FC<{ className?: string }> }[] = [
-    { id: 'dashboard', label: '교사 대시보드', icon: LayoutDashboard },
-    { id: 'resources', label: '단어장 리소스', icon: FileSpreadsheet },
-    { id: 'students', label: '학생 관리', icon: Users },
     { id: 'assessment', label: '평가 설계', icon: ClipboardCheck },
     { id: 'standardization', label: '내부 표준화', icon: Scale },
+    { id: 'dashboard', label: '학반 대시보드', icon: LayoutDashboard },
+    { id: 'resources', label: '단어장 리소스', icon: FileSpreadsheet },
+    { id: 'students', label: '학생 관리', icon: Users },
     { id: 'stats', label: '통계 · 설정', icon: BarChart3 },
   ];
 
@@ -972,7 +972,7 @@ export default function App() {
                 type="button"
                 onClick={() => {
                   if (session.role === 'student') navigateStudentTab('decks', { wrongIds: [] });
-                  else navigateAdminTab('dashboard');
+                  else navigateAdminTab('assessment');
                 }}
                 className="flex items-center gap-2.5 text-left min-w-0"
               >
@@ -992,7 +992,7 @@ export default function App() {
                     {settings.orgName}
                   </div>
                   <div className="hidden sm:block text-[11px] text-slate-500 leading-tight">
-                    VocabMaster 영어 단어 학습 플랫폼
+                    English Studio · 영어과 평가 설계 · 내부 표준화
                   </div>
                 </div>
               </button>
@@ -1266,6 +1266,7 @@ export default function App() {
                     decks={decks}
                     settings={settings}
                     showToast={showToast}
+                    onGoToStandardization={() => navigateAdminTab('standardization')}
                   />
                 )}
                 {adminTab === 'standardization' && (
@@ -1273,6 +1274,7 @@ export default function App() {
                     settings={settings}
                     onUpdateSettings={(next) => setSettings(next)}
                     showToast={showToast}
+                    onGoToAssessment={() => navigateAdminTab('assessment')}
                   />
                 )}
                 {adminTab === 'stats' && (
@@ -1306,7 +1308,7 @@ export default function App() {
           </main>
 
           <footer className="no-print border-t border-[#DCE1E7] bg-white py-4 px-4 text-center text-xs text-slate-500">
-            <strong>VocabMaster</strong> · {settings.orgName} · 범용 영어 단어 학습 플랫폼
+            <strong>English Studio</strong> · {settings.orgName} · 대구미래역량교육과정 영어과 평가 설계 · 내부 표준화 플랫폼
           </footer>
         </>
       )}

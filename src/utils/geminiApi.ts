@@ -10,13 +10,14 @@ import {
 import type {
   AssessmentDesignPlan,
   AssessmentFormat,
-  CurriculumSubjectId,
-  LanguageDomain,
-  LessonPlanRow,
   PerformanceTaskSection,
-  RubricCriterion,
-  SchoolLevel,
+  StandardizationSession,
 } from '../types';
+import type {
+  DesignStepNumber,
+  PlanDiagnosticReport,
+  StandardizationDiagnosticReport,
+} from './assessmentFeedback';
 
 export const GEMINI_API_KEY_STORAGE = 'vocabmaster_gemini_api_key_v1';
 export const GEMINI_MODEL_STORAGE = 'vocabmaster_gemini_model_v2';
@@ -165,61 +166,32 @@ export async function fetchAvailableGeminiModels(
   }
 }
 
-export interface GenerateAssessmentRequest {
-  apiKey: string;
-  model: string;
-  schoolLevel: SchoolLevel;
-  subjectId: CurriculumSubjectId;
-  schoolName: string;
-  grade: string;
-  domain: LanguageDomain;
-  format: AssessmentFormat;
-  topic: string;
-  unitName: string;
-  competencies: string[];
-  coreConcepts: string[];
-  commandTerms: string[];
-  achievementCodes: string[];
-  linkedDeckWords?: string[];
-  extraNotes?: string;
+export interface AiAssessmentCoachingFeedback {
+  generatedAt: string;
+  focusLabel: string;
+  overallComment: string;
+  strengths: string[];
+  alignmentIssues: Array<{
+    step: number;
+    title: string;
+    curriculumBasis: string;
+    suggestion: string;
+    exampleHint?: string;
+  }>;
+  reflectiveQuestions: string[];
+  standardizationAdvice: string[];
 }
 
-interface RawGeminiAssessmentJson {
-  title?: string;
-  unitName?: string;
-  assessmentPurposeAndPolicy?: string;
-  coreIdeas2022?: string;
-  reconstructedCoreIdeas?: string;
-  essentialQuestions?: {
-    factual?: string;
-    conceptual?: string;
-    debatable?: string;
-  };
-  contentElements?: {
-    knowledge?: string;
-    process?: string;
-    attitude?: string;
-  };
-  taskDescription?: string;
-  taskSteps?: string;
-  aiUsagePolicy?: {
-    allowed?: string;
-    prohibited?: string;
-  };
-  rubric?: Array<{
-    element?: string;
-    points?: number;
-    levelScores?: number[];
-    veryHigh?: string;
-    high?: string;
-    medium?: string;
-    low?: string;
+export interface AiStandardizationCoachingFeedback {
+  generatedAt: string;
+  summary: string;
+  boundarySuggestions: Array<{
+    element: string;
+    issue: string;
+    suggestedBoundaryRule: string;
   }>;
-  lessonPlans?: Array<{
-    session?: string;
-    methods?: string;
-    focus?: string;
-  }>;
+  raterCalibrationNotes: string[];
+  discussionQuestions: string[];
 }
 
 function extractErrorMessage(data: unknown, status: number): string {
@@ -268,107 +240,153 @@ export async function testGeminiConnection(
   }
 }
 
-export async function generateAssessmentPlanWithGemini(
-  req: GenerateAssessmentRequest
-): Promise<Omit<AssessmentDesignPlan, 'id' | 'updatedAt'>> {
-  const key = req.apiKey.trim();
+export async function requestAiAssessmentFeedback(params: {
+  apiKey: string;
+  model: string;
+  plan: AssessmentDesignPlan;
+  activeFormat: AssessmentFormat;
+  focusStep?: 'all' | DesignStepNumber;
+  diagnostic?: PlanDiagnosticReport;
+}): Promise<AiAssessmentCoachingFeedback> {
+  const key = params.apiKey.trim();
   if (!key) {
-    throw new Error('Gemini API 키가 설정되지 않았습니다. 상단의 API 연동 설정에서 키를 입력해 주세요.');
+    throw new Error('Gemini API 키가 설정되지 않았습니다. 상단 [AI 코칭 API 설정]에서 키를 입력해 주세요.');
   }
 
-  const subject = CURRICULUM_SUBJECTS[req.subjectId];
-  const selectedStandards = subject.standards.filter((s) =>
-    req.achievementCodes.includes(s.code)
+  const subject = CURRICULUM_SUBJECTS[params.plan.subjectId];
+  const task: PerformanceTaskSection =
+    params.activeFormat === 'written' && params.plan.writtenTask
+      ? params.plan.writtenTask
+      : params.activeFormat === 'oral' && params.plan.oralTask
+      ? params.plan.oralTask
+      : {
+          enabled: true,
+          format: params.activeFormat,
+          domain: params.plan.domain,
+          title: params.plan.title,
+          unitName: params.plan.unitName,
+          reflectionRatio: params.plan.reflectionRatio || '25%',
+          assessmentPeriod: params.plan.assessmentPeriod || '',
+          achievementCodes: params.plan.achievementCodes,
+          coreIdeas2022: params.plan.coreIdeas2022,
+          reconstructedCoreIdeas: params.plan.reconstructedCoreIdeas,
+          essentialQuestions: params.plan.essentialQuestions,
+          contentElements: params.plan.contentElements,
+          taskDescription: params.plan.taskDescription,
+          taskSteps: params.plan.taskSteps,
+          aiUsagePolicy: params.plan.aiUsagePolicy || DEFAULT_AI_USAGE_POLICY,
+          rubric: params.plan.rubric,
+        };
+
+  const matchedStandards = subject.standards.filter((s) =>
+    task.achievementCodes.includes(s.code)
   );
-  const standardsBlock =
-    selectedStandards.length > 0
-      ? selectedStandards.map((s) => `${s.code} ${s.text}`).join('\n')
-      : subject.standards
-          .slice(0, 4)
-          .map((s) => `${s.code} ${s.text}`)
-          .join('\n');
 
-  const formatGuide =
-    req.format === 'written'
-      ? `서답형(서논술형) 평가입니다. 대구미래역량교육과정 영어과 쓰기/서논술형 일반적 채점 기준(내용 및 구성, 언어 사용[어휘·문법·표기법], 의사소통 맥락/개념적 이해 또는 어휘·언어형식·구성·전략)을 반영하고, 4수준 수행 서술어('정확하게', '대체로', '부분적으로', '제한적으로')가 자연스럽게 드러나도록 작성하세요. GRASPS 또는 RAFTs/T.A.P. 기반의 실제적 맥락 과제와 단계별 절차를 제시하세요.`
-      : `구술형 평가입니다. 대구미래역량교육과정 영어과 말하기 일반적 채점 기준(내용 및 구성, 언어 사용[어휘·문법·발음·억양], 상호작용 능력[청중/교사 질문 응답, 비언어적 단서])을 반영하고, 4수준 수행 서술어('정확하게', '대체로', '부분적으로', '제한적으로')를 사용하여 개인/모둠 구술 발표 및 교사·동료 질의응답 과제를 구체적으로 설계하세요.`;
+  const stepFocusMap: Record<string, string> = {
+    all: '전체 1~5단계 종합 정합성 코칭',
+    '1': '1단계(성취기준·대구미래역량·핵심개념·수행지시어 선정 정합성)',
+    '2': '2단계(핵심 아이디어 재구성 일반화 진술 · 사실적/개념적/토론적 3층위 질문 · 전이 목표)',
+    '3': '3단계(내용 요소 3범주[언어+맥락] · 실제적 수행과제[GRASPS/RAFTs/T.A.P.] · 과정중심 단계 · AI 윤리)',
+    '4': '4단계(4수준 채점 기준표의 배점 위계 · 대구 교육과정 표준 서술어 · 과제특수 기준 연계 가능성)',
+    '5': '5단계(수업-평가 일체화 차시 계획 · 형성평가/피드백/개별화/성찰 · 가르친 것만 평가하기 원칙)',
+  };
+  const focusKey = String(params.focusStep || 'all');
+  const focusLabel = stepFocusMap[focusKey] || stepFocusMap.all;
 
-  const vocabSection =
-    req.linkedDeckWords && req.linkedDeckWords.length > 0
-      ? `\n- 연계 단어장 핵심 어휘(과제 및 수업 계획에 자연스럽게 녹여낼 것): ${req.linkedDeckWords
-          .slice(0, 25)
-          .join(', ')}`
-      : '';
+  const rubricSummary = task.rubric
+    .map((r) => {
+      const sc = r.levelScores || computeDefaultLevelScores(r.points);
+      return `- [${r.element} (${r.points}점 | 급간 ${sc.join('/')})]\n  · 매우높음: ${r.veryHigh}\n  · 높음: ${r.high}\n  · 보통: ${r.medium}\n  · 낮음: ${r.low}`;
+    })
+    .join('\n');
 
-  const prompt = `당신은 대구광역시교육청 「대구미래역량교육과정(고시 제2026-3호/제2026-4호)」 및 2022 개정 영어과 교육과정 평가 설계 전문가입니다.
-아래 조건을 바탕으로 학교 현장에서 즉시 활용할 수 있는 고품질의 영어과 수행평가(교수·학습 및 평가 운영 계획) 설계서를 한국어로 작성하세요. (영어 문항 지시문이나 핵심 표현 예시는 영어를 병기할 수 있습니다.)
+  const lessonsSummary = params.plan.lessonPlans
+    .map(
+      (lp) =>
+        `- ${lp.session} [${lp.methods}] (WHERETO: ${(lp.wheretoTags || []).join(',') || '미지정'}): ${lp.focus}`
+    )
+    .join('\n');
 
-[설계 조건]
-- 학교급 및 과목: ${subject.schoolLabel} ${subject.name} (${subject.noticeRef})
-- 학교명 / 대상 학년: ${req.schoolName || '대구미래학교'} / ${req.grade || subject.defaultGrade}
-- 어휘 수준 지침: ${subject.vocabGuideline}
-- 평가 영역(이해/표현 기능): ${DOMAIN_LABELS[req.domain].label} (${DOMAIN_LABELS[req.domain].sub})
-- 평가 유형: ${FORMAT_LABELS[req.format].label}
-- 평가 주제 / 아이디어: ${req.topic || '학생의 실제 삶과 연계된 의사소통 과제'}
-- 단원명: ${req.unitName || '(주제에 어울리는 영어 단원명 제안)'}
-- 핵심 목표 역량(대구미래역량): ${req.competencies.join(', ') || '공감 소통 역량, 창의융합적 사고 역량'}
-- 핵심 개념: ${req.coreConcepts.join(', ') || '의사소통, 맥락, 구조, 전략'}
-- 수행 지시어: ${req.commandTerms.join(', ') || '분석하다, 조직하다, 제시하다, 활용하다'}
-- 연계 성취기준:
-${standardsBlock}${vocabSection}
-- 교사 추가 요청사항: ${req.extraNotes?.trim() || '없음'}
+  const ruleDiagSummary = params.diagnostic
+    ? `\n[내장 교육과정 정합성 진단 요약: 총점 ${params.diagnostic.overallScore}점]\n` +
+      Object.values(params.diagnostic.steps)
+        .flatMap((st) =>
+          st.items
+            .filter((it) => it.severity !== 'pass')
+            .map((it) => `- (${st.step}단계/${it.severity}) ${it.title}: ${it.detail}`)
+        )
+        .join('\n')
+    : '';
 
-[평가 유형별 필수 반영 사항]
-${formatGuide}
-- 대구미래역량교육과정의 평가 원리(학습을 위한 평가, 과정 중심 평가, 성취기준에 근거한 평가, 일관된 평가 준거)와 수업-평가 일체화를 반영하세요.
-- 채점 기준표(rubric)는 3~4개의 평가 요소로 구성하며, 각 요소의 배점(points) 합계가 정확히 100점이 되도록 하세요.
-- 차시별 교수·학습-평가 연계 계획(lessonPlans)은 4~6개 단계로 구성하며, 각 단계에 형성평가, 피드백 전략, 학생 맞춤형 개별화 전략을 포함하세요.
+  const prompt = `당신은 대구광역시교육청 「대구미래역량교육과정 영어과(중학교 고시 제2026-3호 【별책 8】, 고등학교 공통영어1·2 고시 제2026-4호 【별책 7】, 2026.3.1 시행)」 수석교사 컨설턴트입니다.
 
-반드시 아래 JSON 스키마만 순수 JSON으로 출력하세요(마크다운 코드블록 없이):
+중요 원칙:
+1. 이 플랫폼에서 평가 설계의 주체는 **교사(교육과정의 설계자·실행자)**입니다. 계획서를 통째로 대신 작성하지 말고, 선생님이 직접 설계한 내용을 존중하며 **구체적인 정합성 피드백, 보완 조언, 성찰 질문, 동학년 내부 표준화 팁**만 제공하세요.
+2. 반드시 대구미래역량교육과정 영어과 기준에 근거해 코칭하세요:
+   - 비전 "미래를 배운다 함께 성장한다", 4대 대구미래역량(공감 소통, 창의융합적 사고, 자기관리, 공동체)
+   - 핵심 개념: 중학교 7개(의사소통, 의미, 맥락, 유형, 구조, 전략, 문화) / 고등학교 공통영어 10개(+ 대상, 목적, 연결)
+   - 가치·태도 성취기준 단독 지필평가 지양 및 타 성취기준과의 통합 수행·성찰 평가 원칙(중학교 p.29)
+   - 재구성된 핵심 아이디어: 2개 이상의 핵심 개념 관계를 시공간 초월 일반화 문장으로 진술(부록 1)
+   - 핵심 질문 3층위: 사실적(지식·구조 확인) → 개념적(원리·관계 탐구) → 토론적/논쟁적(가치·관점 판단)
+   - 실제적 수행과제: GRASPS / RAFTs / T.A.P.+OREO 등 예상 독자·청중(Audience), 목적(Purpose), 갈래(Form)가 살아있는 직접 수행과제(단순 본문 암기 지양, 구술형은 교사·동료 질의응답 상호작용 권장)
+   - 4수준 채점 기준표: 매우 높음(정확하게/충분하고/일관되게) → 높음(대체로) → 보통(부분적으로/일부) → 낮음(예시를 참고하여 제한적으로)의 질적 위계 및 어휘 수준 지침(${subject.vocabGuideline})
+   - 수업-평가 일체화: "배울 기회를 주지 않은 내용과 기능은 평가하지 않는다"(고 p.36 / 중 p.44), 형성평가·개별/동료 피드백·학생 맞춤형 개별화(문장 틀, 주제 선택권)·자기성찰 반영
+
+[코칭 초점]: ${focusLabel}
+
+[교사가 직접 작성한 평가 설계안]
+- 학교급/과목: ${subject.schoolLabel} ${subject.name} (${subject.noticeRef})
+- 평가 영역/유형: ${DOMAIN_LABELS[task.domain].label} / ${FORMAT_LABELS[params.activeFormat].label} (반영비율 ${task.reflectionRatio})
+- 수행평가명 / 대단원: ${task.title || '(미입력)'} / ${task.unitName || '(미입력)'}
+- 대구미래역량: ${params.plan.competencies.join(', ') || '(미선택)'}
+- 핵심 개념: ${params.plan.coreConcepts.join(', ') || '(미선택)'}
+- 수행 지시어: ${params.plan.commandTerms.join(', ') || '(미선택)'}
+- 선택 성취기준:
+${matchedStandards.map((s) => `  ${s.code} (${s.category}) ${s.text}`).join('\n') || '  (미선택)'}
+- 전이 목표(Transfer Goal): ${params.plan.transferGoal || '(미입력)'}
+- 2022 핵심 아이디어: ${task.coreIdeas2022 || '(미입력)'}
+- 재구성된 핵심 아이디어: ${task.reconstructedCoreIdeas || '(미입력)'}
+- 핵심 질문:
+  · [사실적] ${task.essentialQuestions.factual || '(미입력)'}
+  · [개념적] ${task.essentialQuestions.conceptual || '(미입력)'}
+  · [토론적] ${task.essentialQuestions.debatable || '(미입력)'}
+- 학습 내용 요소:
+  · [지식·이해] ${task.contentElements.knowledge || '(미입력)'}
+  · [과정·기능] ${task.contentElements.process || '(미입력)'}
+  · [가치·태도] ${task.contentElements.attitude || '(미입력)'}
+- 수행과제 개요: ${task.taskDescription || '(미입력)'}
+- 수행 절차/단계: ${task.taskSteps || '(미입력)'}
+- AI 활용 기준: 허용(${task.aiUsagePolicy?.allowed || ''}) / 금지(${task.aiUsagePolicy?.prohibited || ''})
+- 4수준 채점 기준표:
+${rubricSummary || '  (미작성)'}
+- 차시별 교수·학습-평가 연계 계획:
+${lessonsSummary || '  (미작성)'}${ruleDiagSummary}
+
+아래 JSON 스키마만 순수 JSON으로 출력하세요(마크다운 코드블록 없이):
 {
-  "title": "수행평가명",
-  "unitName": "단원명(영문 또는 한영 병기)",
-  "assessmentPurposeAndPolicy": "가. ...\n나. ...\n다. ...\n라. ...\n마. ... 형태의 평가 목적·방향·방침 (5~7개 항목)",
-  "coreIdeas2022": "2022 개정 영어과 핵심 아이디어 (1~3줄)",
-  "reconstructedCoreIdeas": "핵심 개념을 반영해 재구성된 핵심 아이디어 (1~3줄)",
-  "essentialQuestions": {
-    "factual": "사실적 질문",
-    "conceptual": "개념적 질문",
-    "debatable": "토론적(논쟁적) 질문"
-  },
-  "contentElements": {
-    "knowledge": "[언어] 및 [맥락] 지식·이해 요소",
-    "process": "과정·기능 요소",
-    "attitude": "가치·태도 요소"
-  },
-  "taskDescription": "실제적 맥락(GRASPS/RAFTs 등)이 담긴 평가 문항 및 수행과제 개요",
-  "taskSteps": "1. 분석: ...\n2. 형성평가: ...\n3. 제작/연습: ...\n4. 최종 평가: ... 형태의 단계별 수행 절차",
-  "aiUsagePolicy": {
-    "allowed": "허용되는 AI 도구 활용 범위 (예: 유의어 사전 활용, 문법·구두점 교정 등)",
-    "prohibited": "금지되는 AI 도구 활용 범위 (예: AI 전체 본문 자동 생성, 아이디어 무단 복제 등)"
-  },
-  "rubric": [
+  "overallComment": "교사의 설계 의도를 존중하는 종합 총평 (2~3문장)",
+  "strengths": [
+    "현재 설계에서 대구미래역량교육과정 원리에 잘 부합하는 강점 2~3가지"
+  ],
+  "alignmentIssues": [
     {
-      "element": "평가 요소명",
-      "points": 40,
-      "levelScores": [40, 30, 20, 10],
-      "veryHigh": "매우 높음 수준 설명",
-      "high": "높음 수준 설명",
-      "medium": "보통 수준 설명",
-      "low": "낮음 수준 설명"
+      "step": 2,
+      "title": "보완이 필요한 핵심 포인트 제목",
+      "curriculumBasis": "근거 교육과정 원리 (예: 고등학교 공통영어 부록 1 핵심 아이디어 재구성 / Ⅳ-3 일관된 평가 준거 등)",
+      "suggestion": "교사가 어떻게 다듬으면 좋을지 구체적인 코칭 조언",
+      "exampleHint": "교사가 참고만 할 수 있는 짧은 문장/표현 예시 힌트 (선택)"
     }
   ],
-  "lessonPlans": [
-    {
-      "session": "1~2차시",
-      "methods": "탐구학습, 모둠 협력학습 등",
-      "focus": "수업·평가 연계 주안점, 형성평가, 피드백 전략, 개별화 전략"
-    }
+  "reflectiveQuestions": [
+    "교사가 스스로 설계를 점검해 볼 수 있는 성찰 질문 2~3개"
+  ],
+  "standardizationAdvice": [
+    "이 채점 기준표로 동학년 교사들이 [내부 표준화(과제특수 채점 기준표 합의 및 공동 가채점)]를 진행할 때 미리 합의해야 할 경계 기준 팁 2~3개"
   ]
 }`;
 
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-    req.model
+    params.model
   )}:generateContent?key=${encodeURIComponent(key)}`;
 
   const res = await fetch(url, {
@@ -377,7 +395,7 @@ ${formatGuide}
     body: JSON.stringify({
       contents: [{ parts: [{ text: prompt }] }],
       generationConfig: {
-        temperature: 0.7,
+        temperature: 0.45,
         responseMimeType: 'application/json',
       },
     }),
@@ -403,80 +421,170 @@ ${formatGuide}
     .replace(/```\s*$/i, '')
     .trim();
 
-  let parsed: RawGeminiAssessmentJson;
+  let parsed: Partial<AiAssessmentCoachingFeedback>;
   try {
-    parsed = JSON.parse(cleaned) as RawGeminiAssessmentJson;
+    parsed = JSON.parse(cleaned) as Partial<AiAssessmentCoachingFeedback>;
   } catch {
-    throw new Error('AI 응답을 구조화된 평가 설계서로 변환하지 못했습니다. 다시 생성해 주세요.');
+    throw new Error('AI 코칭 응답을 해석하지 못했습니다. 다시 요청해 주세요.');
   }
 
-  const rubric: RubricCriterion[] = Array.isArray(parsed.rubric) && parsed.rubric.length > 0
-    ? parsed.rubric.map((r, i) => {
-        const pts = Number(r.points) || 25;
-        const rawScores = Array.isArray(r.levelScores) && r.levelScores.length === 4
-          ? (r.levelScores.map((n) => Number(n) || 0) as [number, number, number, number])
-          : computeDefaultLevelScores(pts);
-        return {
-          id: `ai-rub-${Date.now()}-${i}`,
-          element: String(r.element || `평가 요소 ${i + 1}`),
-          points: pts,
-          levelScores: rawScores,
-          veryHigh: String(r.veryHigh || ''),
-          high: String(r.high || ''),
-          medium: String(r.medium || ''),
-          low: String(r.low || ''),
-        };
-      })
-    : [];
-
-  const lessonPlans: LessonPlanRow[] =
-    Array.isArray(parsed.lessonPlans) && parsed.lessonPlans.length > 0
-      ? parsed.lessonPlans.map((l, i) => ({
-          id: `ai-lp-${Date.now()}-${i}`,
-          session: String(l.session || `${i + 1}차시`),
-          methods: String(l.methods || ''),
-          focus: String(l.focus || ''),
+  return {
+    generatedAt: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }),
+    focusLabel,
+    overallComment:
+      parsed.overallComment || '작성하신 평가 설계안을 바탕으로 교육과정 정합성 코칭을 완료했습니다.',
+    strengths: Array.isArray(parsed.strengths) ? parsed.strengths.map(String) : [],
+    alignmentIssues: Array.isArray(parsed.alignmentIssues)
+      ? parsed.alignmentIssues.map((item) => ({
+          step: Number(item?.step) || 1,
+          title: String(item?.title || '보완 제안'),
+          curriculumBasis: String(item?.curriculumBasis || '대구미래역량교육과정 영어과'),
+          suggestion: String(item?.suggestion || ''),
+          exampleHint: item?.exampleHint ? String(item.exampleHint) : undefined,
         }))
-      : [];
+      : [],
+    reflectiveQuestions: Array.isArray(parsed.reflectiveQuestions)
+      ? parsed.reflectiveQuestions.map(String)
+      : [],
+    standardizationAdvice: Array.isArray(parsed.standardizationAdvice)
+      ? parsed.standardizationAdvice.map(String)
+      : [],
+  };
+}
 
-  const finalTitle = parsed.title || req.topic || '영어과 수행평가 설계';
+export async function requestAiStandardizationFeedback(params: {
+  apiKey: string;
+  model: string;
+  plan: AssessmentDesignPlan;
+  session: StandardizationSession;
+  diagnostic: StandardizationDiagnosticReport;
+}): Promise<AiStandardizationCoachingFeedback> {
+  const key = params.apiKey.trim();
+  if (!key) {
+    throw new Error('Gemini API 키가 설정되지 않았습니다. [평가 설계] 탭 상단 또는 아래 API 키 입력란에서 키를 설정해 주세요.');
+  }
+
+  const subject = CURRICULUM_SUBJECTS[params.plan.subjectId];
+  const rubricText = params.session.taskSpecificRubric
+    .map(
+      (r) =>
+        `- [${r.element} (${r.points}점)]\n  · 매우높음: ${r.veryHighSpec}\n  · 높음: ${r.highSpec}\n  · 보통: ${r.mediumSpec}\n  · 낮음: ${r.lowSpec}\n  · 현재 밴드 경계 메모: ${r.bandNotes || '(없음)'}`
+    )
+    .join('\n');
+
+  const sampleText = params.session.samples
+    .map((s) => {
+      const scorePairs = params.session.teachers
+        .map((t) => {
+          const tot = params.session.taskSpecificRubric.reduce(
+            (acc, r) => acc + (Number(s.scoresByTeacher[t]?.[r.criterionId]) || 0),
+            0
+          );
+          const detail = params.session.taskSpecificRubric
+            .map((r) => `${r.element}:${s.scoresByTeacher[t]?.[r.criterionId] ?? 0}`)
+            .join(', ');
+          return `${t}=${tot}점(${detail})`;
+        })
+        .join(' / ');
+      return `- ${s.label} [합의밴드: ${s.assignedBand}]\n  · 답안/발화 특징: ${s.excerpt || '(미입력)'}\n  · 교사별 채점: ${scorePairs}\n  · 합의 메모: ${s.consensusNote || '(미입력)'}`;
+    })
+    .join('\n');
+
+  const biasText = params.diagnostic.teacherBiasStats
+    .map((b) => `${b.teacherName}: 평균 ${b.avgScore}점 (전체평균 대비 ${b.deltaFromMean >= 0 ? '+' : ''}${b.deltaFromMean}점, ${b.tendencyLabel})`)
+    .join(', ');
+
+  const prompt = `당신은 대구미래역량교육과정 영어과(Ⅳ-3. 일관된 평가 준거를 적용한 평가 · 채점 신뢰도 및 내부 표준화) 전문 컨설턴트입니다.
+동학년 영어 교사들이 수행평가 본채점에 앞서 진행 중인 **[내부 표준화(과제특수 채점 기준표 명문화 및 표본 답안 공동 가채점)]** 데이터를 분석하고, 채점자 간 신뢰도를 높이기 위한 구체적인 코칭 피드백을 제공하세요. (기준표를 임의로 덮어쓰지 않고 협의회용 조언만 제공합니다.)
+
+[대상 과제 정보]
+- 과목 / 유형: ${subject.schoolLabel} ${subject.name} / ${FORMAT_LABELS[params.session.taskFormat].label}
+- 수행과제명: ${params.session.taskTitle}
+- 참여 교사(${params.session.teachers.length}명): ${params.session.teachers.join(', ')}
+- 교사별 채점 경향 요약: ${biasText}
+
+[현재 과제특수 채점 기준표]
+${rubricText}
+
+[표본 답안 공동 가채점 및 합의 현황]
+${sampleText}
+
+[총괄 합의 메모]
+${params.session.generalAgreementNote || '(없음)'}
+
+아래 JSON 스키마만 순수 JSON으로 출력하세요(마크다운 코드블록 없이):
+{
+  "summary": "현재 내부 표준화 준비도 및 교사 간 채점 일치도에 대한 핵심 진단 요약 (2~3문장)",
+  "boundarySuggestions": [
+    {
+      "element": "평가 요소명",
+      "issue": "현재 기준 진술에서 채점자 간 해석 차이가 발생할 수 있는 모호한 지점",
+      "suggestedBoundaryRule": "밴드 경계 특성 메모에 추가하면 좋은 구체적 판정 규칙 예시 (예: 목표 어휘/구문 수, 의사소통 방해 오류 기준, 후속 질문 응답 수준 등)"
+    }
+  ],
+  "raterCalibrationNotes": [
+    "교사별 엄격/관대 경향 또는 편차 큰 표본에 대한 채점 눈맞춤(Calibration) 조언 2~3개"
+  ],
+  "discussionQuestions": [
+    "동학년 교과협의회에서 바로 안건으로 다룰 수 있는 표준화 토의 질문 2~3개"
+  ]
+}`;
+
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+    params.model
+  )}:generateContent?key=${encodeURIComponent(key)}`;
+
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: {
+        temperature: 0.4,
+        responseMimeType: 'application/json',
+      },
+    }),
+  });
+
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    throw new Error(extractErrorMessage(data, res.status));
+  }
+
+  const rawText: string =
+    data?.candidates?.[0]?.content?.parts
+      ?.map((p: { text?: string }) => p.text || '')
+      .join('') || '';
+
+  const cleaned = rawText
+    .replace(/^```json\s*/i, '')
+    .replace(/^```\s*/i, '')
+    .replace(/```\s*$/i, '')
+    .trim();
+
+  let parsed: Partial<AiStandardizationCoachingFeedback>;
+  try {
+    parsed = JSON.parse(cleaned) as Partial<AiStandardizationCoachingFeedback>;
+  } catch {
+    throw new Error('AI 표준화 코칭 응답을 해석하지 못했습니다. 다시 시도해 주세요.');
+  }
 
   return {
-    schoolLevel: req.schoolLevel,
-    subjectId: req.subjectId,
-    schoolName: req.schoolName || '대구미래학교',
-    grade: req.grade || subject.defaultGrade,
-    assessmentPurposeAndPolicy:
-      parsed.assessmentPurposeAndPolicy || buildDefaultAssessmentPurpose(subject.name),
-    aiUsagePolicy: {
-      allowed: parsed.aiUsagePolicy?.allowed || DEFAULT_AI_USAGE_POLICY.allowed,
-      prohibited: parsed.aiUsagePolicy?.prohibited || DEFAULT_AI_USAGE_POLICY.prohibited,
-    },
-    absenteeAndNotes: buildDefaultAbsenteeNotes(finalTitle),
-    domain: req.domain,
-    format: req.format,
-    title: finalTitle,
-    unitName: parsed.unitName || req.unitName || 'Unit Plan',
-    competencies: req.competencies,
-    coreConcepts: req.coreConcepts,
-    commandTerms: req.commandTerms,
-    achievementCodes: req.achievementCodes,
-    coreIdeas2022: parsed.coreIdeas2022 || '',
-    reconstructedCoreIdeas: parsed.reconstructedCoreIdeas || '',
-    essentialQuestions: {
-      factual: parsed.essentialQuestions?.factual || '',
-      conceptual: parsed.essentialQuestions?.conceptual || '',
-      debatable: parsed.essentialQuestions?.debatable || '',
-    },
-    contentElements: {
-      knowledge: parsed.contentElements?.knowledge || '',
-      process: parsed.contentElements?.process || '',
-      attitude: parsed.contentElements?.attitude || '',
-    },
-    taskDescription: parsed.taskDescription || '',
-    taskSteps: parsed.taskSteps || '',
-    rubric,
-    lessonPlans,
+    generatedAt: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }),
+    summary: parsed.summary || '과제특수 채점 기준표 및 공동 가채점 편차 분석이 완료되었습니다.',
+    boundarySuggestions: Array.isArray(parsed.boundarySuggestions)
+      ? parsed.boundarySuggestions.map((b) => ({
+          element: String(b?.element || '평가 요소'),
+          issue: String(b?.issue || ''),
+          suggestedBoundaryRule: String(b?.suggestedBoundaryRule || ''),
+        }))
+      : [],
+    raterCalibrationNotes: Array.isArray(parsed.raterCalibrationNotes)
+      ? parsed.raterCalibrationNotes.map(String)
+      : [],
+    discussionQuestions: Array.isArray(parsed.discussionQuestions)
+      ? parsed.discussionQuestions.map(String)
+      : [],
   };
 }
 
@@ -942,7 +1050,7 @@ export function buildOfficialEvalPlanHtmlDocument(plan: AssessmentDesignPlan): s
     <h3 class="sub-heading">5. 유의 사항(결시자와 학적변동자 처리 기준 포함)</h3>
     ${renderLinesAsParagraphs(absenteeText)}
 
-    <p class="foot-note">근거 교육과정: ${escapeHtml(subject.noticeRef)} · VocabMaster 평가 설계 스튜디오 생성</p>
+    <p class="foot-note">근거 교육과정: ${escapeHtml(subject.noticeRef)} · English Studio 교사 평가 설계·표준화 스튜디오</p>
   </div>
 </body>
 </html>`;

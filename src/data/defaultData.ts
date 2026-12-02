@@ -10,7 +10,7 @@ export const LEVEL_STYLES: Record<string, { bg: string; text: string; border: st
 };
 
 export const DEFAULT_SETTINGS: AppSettings = {
-  orgName: 'VocabMaster 영어 학습실',
+  orgName: 'English Studio 영어과 평가·학습실',
   orgLogo: '',
   passThreshold: 80,
   adminId: 'teacher',
